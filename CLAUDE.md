@@ -30,6 +30,17 @@ Location: `HANDOFF.md` (same folder as this file)
 
 ---
 
+## Codebase Documentation
+**All code files are comprehensively documented** with file headers explaining:
+- File purpose and responsibilities
+- Key classes and their roles
+- Architecture relationships
+- Input/output flow where relevant
+
+When exploring unfamiliar code, **read the file header first** - it provides context anchoring.
+
+---
+
 ## Overview
 A strategic word game played on a 92-hex flat-top hexagonal grid. Two players (Yellow and Blue) each control 2 Glyphlings that move along leylines and cast letter tiles to form words.
 
@@ -87,10 +98,46 @@ Six directions for movement/leylines (needs verification - may have bugs):
 - ✅ AI system ported (personalities, perception, evaluation)
 - ✅ Draft phase implemented (snake draft for 2-4 players)
 - ✅ Stats tracking system implemented
-- ⚠️ Hex neighbor/direction logic may need fixing for new coordinate system
+- ✅ All code files documented with comprehensive headers
+- ⏳ **NEXT:** Online multiplayer implementation
 
 ## Known Issues
 1. **Hex directions may be incorrect** - The leyline movement paths don't work correctly after fixing the board layout. Need to verify/fix `HexCoord.Directions` array.
+
+## Multiplayer Preparation Notes
+The codebase is well-prepared for online multiplayer:
+
+### Architecture Advantages
+- **Pure Core layer** - GameState, GameRules, Board are Unity-independent, perfect for server-side validation
+- **GameState is serializable** - Can be sent over network
+- **Turn-based structure** - Natural fit for client-server model
+- **Event-driven** - GameManager events can trigger network sync
+
+### Key Integration Points
+| Component | Role in Multiplayer |
+|-----------|---------------------|
+| `GameState` | Authoritative state, synced from server |
+| `GameRules` | Server-side validation of all moves |
+| `GameManager` | Will need to distinguish local vs remote players |
+| `AIController` | Can run on server for AI opponents |
+| `GameHistoryManager` | Already tracks moves - useful for replay/reconnection |
+| `StatsPersistence` | Local stats only; server would have separate system |
+
+### What Needs to Change
+1. **GameManager.cs** - Add network awareness (is this player local or remote?)
+2. **Input handlers** - Only accept input for local player
+3. **Move confirmation** - Wait for server validation before applying
+4. **State sync** - Apply authoritative state from server
+5. **Lobby/matchmaking** - New UI screens needed
+
+### Suggested Multiplayer Architecture
+```
+Client                          Server
+------                          ------
+Local input → Send move -----→ Validate with GameRules
+                               Apply to GameState
+Apply state ←--- Broadcast ←-- Broadcast new state
+```
 
 ## Important Implementation Details
 
@@ -126,6 +173,7 @@ Full Python prototype exists with:
 
 ## Recent Decisions
 <!-- Add dated entries here when significant decisions are made -->
+- **2026-01-03**: Comprehensive documentation added to all 48 code files (file headers with context anchoring)
 - **2025-01-03**: Consolidated duplicate HexDistance code into HexCoord.DistanceTo()
 - **2025-01-03**: Moved unused AIWordDetector to Future/ folder (not deleted, may integrate later)
 - **2025-01-03**: PlayMode enum moved from Unity layer to Core layer
