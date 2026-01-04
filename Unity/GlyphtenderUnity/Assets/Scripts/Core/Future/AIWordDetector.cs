@@ -1,3 +1,12 @@
+// NOTE: This file is not currently used in the game.
+// It contains infrastructure for advanced AI features:
+// - Finding "almost-words" (patterns one letter from completion)
+// - Detecting threats (opponent's near-complete words)
+// - Finding steal opportunities
+//
+// To integrate: Call AIWordDetector.FindAlmostWords() from AIBrain
+// and use the results to guide move selection.
+
 using System;
 using System.Collections.Generic;
 
@@ -62,7 +71,7 @@ namespace Glyphtender.Core
         };
 
         /// <summary>
-        /// Finds all "almost-words" on the board — sequences one letter away from valid.
+        /// Finds all "almost-words" on the board ï¿½ sequences one letter away from valid.
         /// </summary>
         public static List<WordOpportunity> FindAlmostWords(
             GameState state,
@@ -316,7 +325,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Gets threats — opponent's almost-words that we might want to block or steal.
+        /// Gets threats ï¿½ opponent's almost-words that we might want to block or steal.
         /// </summary>
         public static List<WordOpportunity> GetThreats(
             List<WordOpportunity> opportunities)
@@ -331,7 +340,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Gets steal opportunities — opponent's almost-words we could complete first.
+        /// Gets steal opportunities ï¿½ opponent's almost-words we could complete first.
         /// </summary>
         public static List<WordOpportunity> GetStealOpportunities(
             List<WordOpportunity> opportunities,
@@ -353,7 +362,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Gets pure opportunities — words from our own tiles.
+        /// Gets pure opportunities ï¿½ words from our own tiles.
         /// </summary>
         public static List<WordOpportunity> GetOwnOpportunities(
             List<WordOpportunity> opportunities)

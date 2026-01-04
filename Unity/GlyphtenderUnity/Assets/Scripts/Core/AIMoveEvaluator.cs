@@ -184,7 +184,7 @@ namespace Glyphtender.Core
                 if (g.Owner != opponent) continue;
                 if (!g.IsPlaced) continue;
 
-                int distance = HexDistance(move.CastPosition, g.Position.Value);
+                int distance = move.CastPosition.DistanceTo(g.Position.Value);
                 if (distance == 1)
                     blocking += 2f;  // Adjacent to opponent
                 else if (distance == 2)
@@ -433,14 +433,5 @@ namespace Glyphtender.Core
             return edgeCount >= 2;
         }
 
-        /// <summary>
-        /// Approximate hex distance.
-        /// </summary>
-        private static int HexDistance(HexCoord a, HexCoord b)
-        {
-            int dc = Math.Abs(a.Column - b.Column);
-            int dr = Math.Abs(a.Row - b.Row);
-            return dc + Math.Max(0, dr - dc / 2);
-        }
     }
 }

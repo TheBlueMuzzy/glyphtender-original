@@ -18,6 +18,18 @@ namespace Glyphtender.Core
     }
 
     /// <summary>
+    /// Play mode options for game configuration.
+    /// </summary>
+    public enum PlayMode
+    {
+        Local2P,    // Human vs Human (2 players)
+        Local3P,    // Human vs Human vs Human (3 players)
+        Local4P,    // Human vs Human vs Human vs Human (4 players)
+        VsAI,       // Human (Yellow) vs AI (Blue)
+        AIvsAI      // AI vs AI
+    }
+
+    /// <summary>
     /// A letter tile placed on the board.
     /// </summary>
     public class Tile

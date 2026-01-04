@@ -360,7 +360,7 @@ namespace Glyphtender.Core
                     float minOppDist = float.MaxValue;
                     foreach (var opp in opponentGlyphlings)
                     {
-                        float dist = HexDistance(pos, opp);
+                        float dist = pos.DistanceTo(opp);
                         if (dist < minOppDist) minOppDist = dist;
                     }
 
@@ -392,7 +392,7 @@ namespace Glyphtender.Core
                     float minOwnDist = float.MaxValue;
                     foreach (var own in ownGlyphlings)
                     {
-                        float dist = HexDistance(pos, own);
+                        float dist = pos.DistanceTo(own);
                         if (dist < minOwnDist) minOwnDist = dist;
                     }
 
@@ -414,16 +414,6 @@ namespace Glyphtender.Core
             int topCount = Math.Min(3, scored.Count);
             int pick = _random.Next(topCount);
             return scored[pick].pos;
-        }
-
-        /// <summary>
-        /// Approximate hex distance between two positions.
-        /// </summary>
-        private float HexDistance(HexCoord a, HexCoord b)
-        {
-            int dc = Math.Abs(a.Column - b.Column);
-            int dr = Math.Abs(a.Row - b.Row);
-            return dc + Math.Max(0, dr - dc / 2);
         }
 
         /// <summary>

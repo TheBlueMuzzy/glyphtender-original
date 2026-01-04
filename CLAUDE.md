@@ -54,12 +54,38 @@ Six directions for movement/leylines (needs verification - may have bugs):
 - ✅ Board renders correctly with 92 hexes
 - ✅ Glyphlings spawn at correct positions
 - ✅ Dictionary loaded (63,612 words)
+- ✅ AI system ported (personalities, perception, evaluation)
+- ✅ Draft phase implemented (snake draft for 2-4 players)
+- ✅ Stats tracking system implemented
 - ⚠️ Hex neighbor/direction logic may need fixing for new coordinate system
-- ❌ AI system not yet ported from Python
-- ❌ UI not yet connected
 
 ## Known Issues
 1. **Hex directions may be incorrect** - The leyline movement paths don't work correctly after fixing the board layout. Need to verify/fix `HexCoord.Directions` array.
+
+## Important Implementation Details
+
+### Distance Calculation
+Always use `HexCoord.DistanceTo()` for hex distance - it uses the correct cube-coordinate formula.
+
+### Key Classes by Responsibility
+| Class | Responsibility |
+|-------|----------------|
+| `GameState` | All game data (tiles, glyphlings, hands, scores) |
+| `GameRules` | Static validation and state mutation |
+| `GameManager` | Unity coordinator, turn state machine, events |
+| `AIBrain` | AI decision making, uses Personality + Perception |
+| `BoardRenderer` | Visual rendering of board, tiles, glyphlings |
+
+### GameManager Events (subscribe to these for updates)
+- `OnGameStateChanged` - Any state change
+- `OnSelectionChanged` - Player selection changed
+- `OnTurnEnded` - Turn completed
+- `OnGameEnded` - Game over
+- `OnDraftComplete` - Draft phase finished
+
+### Future Refactoring (templates in Scripts/*/Future/)
+- `AIWordDetector.cs` - Advanced word detection for AI (not yet integrated)
+- `DraftManager.cs` - Extract draft logic from GameManager
 
 ## Python Prototype Reference
 Full Python prototype exists with:
@@ -67,6 +93,15 @@ Full Python prototype exists with:
 - Fuzzy perception, threat assessment, zone detection
 - Tactical search for forcing moves
 - See transcripts in Documents/ for details
+
+## Claude Chat Handoff
+When ending a Claude Chat session, ask it to write a handoff summary including:
+- Current goals and next steps
+- Recent design decisions and rationale
+- Known issues or concerns
+- Any context about vision/intent that's important
+
+Save this to `Documents/HANDOFF.md` or append to this file under a dated section.
 
 ## Key Files
 - `Documents/ARCHITECTURE.md` - Full architecture documentation

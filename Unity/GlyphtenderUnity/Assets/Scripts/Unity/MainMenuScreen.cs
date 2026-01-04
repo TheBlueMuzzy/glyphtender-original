@@ -6,18 +6,6 @@ using Glyphtender.Core;
 namespace Glyphtender.Unity
 {
     /// <summary>
-    /// Play mode options for the main menu.
-    /// </summary>
-    public enum PlayMode
-    {
-        Local2P,    // Human vs Human (2 players)
-        Local3P,    // Human vs Human vs Human (3 players)
-        Local4P,     // Human vs Human vs Human vs Human (4 players)
-        VsAI,       // Human (Yellow) vs AI (Blue)
-        AIvsAI     // AI vs AI
-    }
-
-    /// <summary>
     /// Main menu screen shown before game starts.
     /// Allows player to select play mode and AI settings.
     /// Uses 3D UI pattern matching MenuController/EndGameScreen.

@@ -5,7 +5,7 @@ namespace Glyphtender.Core
 {
     /// <summary>
     /// Fuzzy tracking of game score.
-    /// The AI doesn't know exact scores — it estimates based on observed 
+    /// The AI doesn't know exact scores ï¿½ it estimates based on observed 
     /// scoring events, with confidence that decays over time.
     /// </summary>
     public class ScorePerception
@@ -350,7 +350,7 @@ namespace Glyphtender.Core
                 if (g.Owner != opponent) continue;
                 if (!g.IsPlaced) continue;  // Skip unplaced glyphlings
 
-                int distance = HexDistance(glyphling.Position.Value, g.Position.Value);
+                int distance = glyphling.Position.Value.DistanceTo(g.Position.Value);
                 if (distance == 1)
                     pressure += AIConstants.PressureAdjacentOpponent;
                 else if (distance == 2)
@@ -377,17 +377,6 @@ namespace Glyphtender.Core
             if (dc < 0 && dr < 0) return 5;   // Up-left
 
             return -1;
-        }
-
-        /// <summary>
-        /// Approximate hex distance between two positions.
-        /// </summary>
-        private static int HexDistance(HexCoord a, HexCoord b)
-        {
-            // Offset coordinate distance approximation
-            int dc = Math.Abs(a.Column - b.Column);
-            int dr = Math.Abs(a.Row - b.Row);
-            return dc + Math.Max(0, dr - dc / 2);
         }
     }
 
