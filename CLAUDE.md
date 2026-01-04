@@ -45,22 +45,107 @@ When exploring unfamiliar code, **read the file header first** - it provides con
 A strategic word game played on a 92-hex flat-top hexagonal grid. Two players (Yellow and Blue) each control 2 Glyphlings that move along leylines and cast letter tiles to form words.
 
 ## Architecture
-**Core Principle:** Game logic (Core/, AI/) is pure C# with NO Unity dependencies. Unity layer handles rendering, input, and UI only.
+**Core Principle:** Game logic (Core/) is pure C# with NO Unity dependencies. Unity layer handles rendering, input, and UI only.
 
-```
-Assets/Scripts/
-├── Core/           # Pure C# game logic
-│   ├── Board.cs        # Hex grid, coordinates, neighbors
-│   ├── GameState.cs    # Tile, Glyphling, GameState classes
-│   ├── GameRules.cs    # Move validation, turn execution
-│   ├── WordScorer.cs   # Dictionary, word detection, scoring
-│   └── TangleChecker.cs # Trapped glyphling detection
-├── AI/             # AI system (not yet ported from Python)
-└── Unity/          # Unity-specific code
-    ├── GameManager.cs   # Central controller, turn state
-    ├── BoardRenderer.cs # Hex rendering, click handling
-    └── UIController.cs  # Hand display, scores, buttons
-```
+## File Reference
+
+### Core/ - Pure C# Game Logic (no Unity dependencies)
+
+| File | What it does |
+|------|-------------|
+| **Board.cs** | HexCoord struct, hex grid definition, neighbor calculation, leyline traversal, distance formulas |
+| **GameState.cs** | Tile/Glyphling/GameState classes, all game data (hands, scores, tiles on board), game phase tracking |
+| **GameRules.cs** | Static validation (valid moves, valid casts), state mutation (execute moves), draft placement rules |
+| **WordScorer.cs** | Dictionary loading (63K words), word detection along leylines, scoring calculation, ownership bonuses |
+| **TangleChecker.cs** | Detects when glyphlings are trapped (no valid moves), awards +10 to opponent |
+
+### Core/ - AI System
+
+| File | What it does |
+|------|-------------|
+| **Personality.cs** | 13 personality traits (0-10 scale), 8 presets (Bully, Scholar, etc.), dynamic trait shifting based on game state |
+| **AIConstants.cs** | Centralized tuning values for AI behavior (weights, thresholds, bonuses) |
+| **AIPerception.cs** | Fuzzy perception of game state: estimated scores, hand quality, letter junk assessment, pressure detection |
+| **AIMoveEvaluator.cs** | Scores candidate moves using 12 weighted factors, applies personality influence |
+| **AIBrain.cs** | Main AI decision pipeline: generates candidates, evaluates, selects best move |
+| **TrapDetector.cs** | Analyzes opponent movement restrictions for Bully personality |
+| **ContestDetector.cs** | Finds denial opportunities (blocking opponent's leylines) |
+| **SetupDetector.cs** | Evaluates future word potential for Builder personality (gaps, pillars, intersections) |
+
+### Core/Stats/ - Game Statistics (pure C#)
+
+| File | What it does |
+|------|-------------|
+| **StatsDataStructure.cs** | Core data types: PlayerInfo, WordScored, TangleEvent, MoveRecord, GameResult |
+| **GameHistory.cs** | Complete game record: players, moves, initial hands, timestamps |
+| **PlayerGameStats.cs** | Single game stats: words formed, scores, tangles, blocking moves |
+| **GameStatsCalculator.cs** | Computes PlayerGameStats from GameHistory after game ends |
+| **LifetimeStats.cs** | Cumulative player stats across all games: win rates, averages, records |
+| **LifetimeStatsUpdater.cs** | Updates LifetimeStats after each completed game |
+| **RadarChartCalculator.cs** | Computes 6-axis radar chart values from lifetime stats |
+| **LeylineDetector.cs** | Detects if cast positions block opponent leylines (for blocking stats) |
+
+### Unity/ - Game Control & Rendering
+
+| File | What it does |
+|------|-------------|
+| **GameManager.cs** | Central coordinator: turn state machine, player turns, events, input mode switching. **The hub everything connects to.** |
+| **BoardRenderer.cs** | Creates hex GameObjects, renders tiles/glyphlings, manages highlights, ghost previews, trapped pulse effect |
+| **HexCoordConverter.cs** | Converts between HexCoord (grid) and Vector3 (world position) |
+| **HandController.cs** | Renders player's letter tiles in hand, cycle mode for discarding tiles |
+| **ScoreDisplay.cs** | Shows player scores, turn indicator, tangle markers |
+| **WordHighlighter.cs** | Highlights valid words on board when previewing moves |
+
+### Unity/ - Input Handling
+
+| File | What it does |
+|------|-------------|
+| **HexClickHandler.cs** | Tap-mode input: clicking hexes to select glyphling, destination, cast position |
+| **HexDragHandler.cs** | Drag-mode input: dragging glyphlings to move them |
+| **HandTileDragHandler.cs** | Drag-mode input: dragging letter tiles from hand to cast position |
+| **TouchInputController.cs** | Multi-touch handling: pinch zoom, two-finger pan for board navigation |
+| **InputStateManager.cs** | Tracks global input state: what's being dragged, prevents conflicts |
+| **InputUtility.cs** | Helper: converts screen coordinates to world positions on board plane |
+
+### Unity/ - AI Integration
+
+| File | What it does |
+|------|-------------|
+| **AIManager.cs** | Manages AI controllers for both players, supports human vs AI / AI vs AI / human vs human |
+| **AIController.cs** | Executes one AI player's turn with coroutines for smooth animation, configurable think time |
+
+### Unity/ - UI & Menus
+
+| File | What it does |
+|------|-------------|
+| **GameUIController.cs** | In-game UI: confirm/cancel buttons, menu button, positioned relative to screen edges |
+| **MenuController.cs** | Pause menu: settings, AI options, abandon game |
+| **MainMenuScreen.cs** | Title screen: new game, resume, player count selection |
+| **EndGameScreen.cs** | Victory/defeat screen with stats summary |
+| **SettingsManager.cs** | Persists user preferences (drag offset, AI settings) via PlayerPrefs |
+| **GameSettings.cs** | Static access to runtime settings (drag offset for touch input) |
+| **UIScaler.cs** | Responsive scaling for portrait/landscape, different aspect ratios |
+
+### Unity/ - Camera & Animation
+
+| File | What it does |
+|------|-------------|
+| **CameraController.cs** | Board camera zoom/pan, portrait vs landscape framing, smooth transitions |
+| **TweenManager.cs** | Simple position animation system with smoothstep easing |
+
+### Unity/Stats/ - Stats Persistence
+
+| File | What it does |
+|------|-------------|
+| **GameHistoryManager.cs** | Unity bridge for stats: tracks moves during play, triggers calculation on game end |
+| **StatsPersistence.cs** | Saves/loads stats to JSON files, supports game save/resume for app backgrounding |
+
+### Future/ - Not Yet Integrated
+
+| File | What it does |
+|------|-------------|
+| **Core/Future/AIWordDetector.cs** | Advanced AI: finds "almost-words" (one letter from completion), threat detection |
+| **Unity/Future/DraftManager.cs** | Template for extracting draft logic from GameManager |
 
 ## Coordinate System
 - **11 columns** (0-10), corresponding to C1-C11 in game notation
