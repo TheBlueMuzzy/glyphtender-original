@@ -1,11 +1,69 @@
+// =============================================================================
+// AIPerception.cs - What the AI "Sees" About the Game
+// =============================================================================
+// This file implements the AI's subjective view of the game state.
+// The AI doesn't have perfect information - it estimates, forgets, and
+// can be wrong about scores and board state.
+//
+// KEY CONCEPT: FUZZY PERCEPTION
+// Unlike a simple AI that reads exact scores from GameState, this AI:
+// - Tracks estimated scores with confidence levels
+// - Loses confidence over time (forgets)
+// - Has score estimates drift randomly when uncertain
+// - Perceives momentum based on recent scoring trends
+//
+// This creates more human-like behavior where the AI might play
+// aggressively when it THINKS it's behind (even if it's actually ahead).
+//
+// CLASSES IN THIS FILE:
+//
+// 1. ScorePerception
+//    - Tracks estimated scores for AI and opponent
+//    - Confidence decays each turn (AI "forgets")
+//    - Momentum tracks recent scoring trends
+//    - GetPerceivedLead() returns noisy estimate (not exact)
+//
+// 2. HandQualityAssessor (static)
+//    - Evaluates 0-10 quality of a hand of letters
+//    - Good: vowel/consonant balance, common letters, word starters
+//    - Bad: too many vowels, hard letters (Q,X,Z,J,V), duplicates
+//
+// 3. LetterJunkAssessor (static)
+//    - Evaluates how "junk" a specific letter is (0-10)
+//    - High junk = AI wants to dump this letter
+//    - Q without U, triple duplicates, excess vowels are junky
+//
+// 4. GlyphlingPressureAssessor (static)
+//    - Evaluates tangle danger for a glyphling (0-10)
+//    - More blocked directions = more pressure
+//    - Nearby opponent glyphlings add pressure
+//    - 10 = tangled (no valid moves)
+//
+// 5. AIPerception
+//    - Combines all perception into one object
+//    - Updated at start of each AI turn
+//    - Used by Personality to determine situational trait shifts
+//
+// USAGE:
+// var perception = new AIPerception(Player.Blue);
+// perception.Update(gameState);          // Start of turn
+// float lead = perception.GetPerceivedLead();  // Noisy estimate
+// perception.OnOpponentScore(12);        // Observed scoring
+// perception.EndTurn();                  // Confidence decay
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
 namespace Glyphtender.Core
 {
+    // =========================================================================
+    // SCORE PERCEPTION - Fuzzy score tracking with confidence
+    // =========================================================================
+
     /// <summary>
     /// Fuzzy tracking of game score.
-    /// The AI doesn't know exact scores � it estimates based on observed 
+    /// The AI doesn't know exact scores - it estimates based on observed
     /// scoring events, with confidence that decays over time.
     /// </summary>
     public class ScorePerception
@@ -120,9 +178,25 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // HAND QUALITY ASSESSOR - Is this a good hand of letters?
+    // =========================================================================
+
     /// <summary>
     /// Assesses the quality of a hand of letters.
-    /// Returns 0-10 score.
+    /// Returns 0-10 score (5 = average, 8+ = great, 3- = bad).
+    ///
+    /// GOOD HAND FACTORS:
+    /// - 2-4 vowels (balance)
+    /// - Common letters (E, T, A, S, R, etc.)
+    /// - Word starters (S, T, C, B, M)
+    /// - Word enders (S, E, D, T, N)
+    ///
+    /// BAD HAND FACTORS:
+    /// - Too few vowels (can't form words)
+    /// - Too many vowels (can't form consonant clusters)
+    /// - Hard letters (Q, X, Z, J, V)
+    /// - Triple duplicates (EEE is hard to use)
     /// </summary>
     public static class HandQualityAssessor
     {
@@ -218,9 +292,22 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // LETTER JUNK ASSESSOR - Which letters should the AI dump?
+    // =========================================================================
+
     /// <summary>
-    /// Assesses how "junk" a specific letter is within a hand.
+    /// Assesses how "junk" a specific letter is within a hand (0-10).
     /// Higher = AI wants to dump this letter more.
+    ///
+    /// JUNK FACTORS:
+    /// - Hard letters (Q, X, Z, J, V) = 3 base junk
+    /// - Q without U in hand = +4 extra junk
+    /// - Triple duplicates = +3 junk
+    /// - Excess vowels (5+) = extra vowels are junky
+    /// - No vowels = consonants become junky
+    ///
+    /// Used by AI to decide which letter to cast when it can't form a word.
     /// </summary>
     public static class LetterJunkAssessor
     {
@@ -298,9 +385,27 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // GLYPHLING PRESSURE ASSESSOR - Tangle danger detection
+    // =========================================================================
+
     /// <summary>
     /// Assesses how much pressure (tangle danger) a glyphling is under.
     /// Returns 0-10 score. High = close to being tangled.
+    ///
+    /// PRESSURE FACTORS:
+    /// - Blocked directions: 1.5 per blocked direction (0-9 points)
+    /// - Few escapes: +2 if only 1 escape route, +1 if only 2
+    /// - Adjacent opponent: +1.5 per adjacent enemy glyphling
+    /// - Nearby opponent: +0.5 per enemy within 2 hexes
+    ///
+    /// SCORES:
+    /// - 0 = No danger, all 6 directions open
+    /// - 5 = Concerning, half directions blocked
+    /// - 7+ = Critical, needs to escape immediately
+    /// - 10 = Tangled (no valid moves at all)
+    ///
+    /// Used to trigger survival-mode trait shifts in Personality.
     /// </summary>
     public static class GlyphlingPressureAssessor
     {
@@ -380,8 +485,28 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // AI PERCEPTION - Combined view of the game state
+    // =========================================================================
+
     /// <summary>
     /// Combined perception of the game state from the AI's perspective.
+    /// This is the main class that AIBrain uses to understand the game.
+    ///
+    /// CONTAINS:
+    /// - ScorePerception: Fuzzy score tracking with confidence
+    /// - HandQuality: How good is my current hand? (0-10)
+    /// - MyMaxPressure: Highest tangle danger on my glyphlings
+    /// - OpponentMaxPressure: Highest tangle danger on opponent's glyphlings
+    ///
+    /// LIFECYCLE:
+    /// 1. Create at game start: new AIPerception(Player.Blue)
+    /// 2. Update each turn: perception.Update(gameState)
+    /// 3. Record scores: OnMyScore(5), OnOpponentScore(8)
+    /// 4. End of turn: perception.EndTurn()
+    /// 5. Reset for new game: perception.Reset()
+    ///
+    /// The Personality class uses this to determine situational trait shifts.
     /// </summary>
     public class AIPerception
     {
