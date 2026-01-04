@@ -1,3 +1,12 @@
+// =============================================================================
+// WordHighlighter.cs - Visual Word Highlighting
+// =============================================================================
+// This file creates visual pill-shaped outlines around scored words.
+// Shows which tiles were just used to form a word after placement.
+//
+// Used by BoardRenderer and AIController to show word feedback.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 using System.Collections.Generic;

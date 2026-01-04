@@ -1,16 +1,22 @@
+// =============================================================================
+// InputStateManager.cs - Centralized Input State Tracking
+// =============================================================================
+// This file tracks input/UI state separately from game state.
+// Enables future multiplayer: game state syncs over network, input is local.
+//
+// TRACKS:
+// - IsGlyphlingDragging: Whether a glyphling is being dragged
+// - IsTileDragging: Whether a hand tile is being dragged
+// - CurrentlyPlacedTile: Reference to return tile to hand on cancel
+// =============================================================================
+
 using UnityEngine;
 
 namespace Glyphtender.Unity
 {
     /// <summary>
     /// Centralized input state tracking.
-    /// Separates input/UI state from game state for clean architecture.
-    /// 
-    /// Game state (whose turn, scores) lives in GameManager.
-    /// Input state (who's dragging what) lives here.
-    /// 
-    /// This separation enables future multiplayer: game state syncs over network,
-    /// input state stays local to each client.
+    /// Game state lives in GameManager, input state lives here.
     /// </summary>
     public class InputStateManager : MonoBehaviour
     {

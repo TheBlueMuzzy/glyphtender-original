@@ -1,3 +1,14 @@
+// =============================================================================
+// TweenManager.cs - Simple Animation System
+// =============================================================================
+// This file provides basic position tweening with smoothstep easing.
+// Used for glyphling movement, tile placement, and other animations.
+//
+// USAGE:
+// TweenManager.Instance.MoveTo(transform, targetPos, duration);
+// TweenManager.Instance.MoveFromTo(transform, start, end, duration);
+// =============================================================================
+
 using UnityEngine;
 using System.Collections.Generic;
 
