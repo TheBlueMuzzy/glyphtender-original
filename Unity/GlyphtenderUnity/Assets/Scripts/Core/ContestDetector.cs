@@ -1,3 +1,39 @@
+// =============================================================================
+// ContestDetector.cs - AI Denial Strategy Analysis
+// =============================================================================
+// This file identifies positions the opponent wants to cast to.
+// A "Vulture" personality uses this to steal word setups before opponents.
+//
+// WHAT IS A CONTESTED POSITION?
+// A hex is contested if:
+// 1. Opponent's glyphling can reach it (move + cast)
+// 2. Casting there would complete a word
+//
+// KEY INSIGHT: We don't peek at opponent's hand. We check if ANY letter
+// placed there would complete a word. This creates uncertainty - we don't
+// know if opponent HAS the right letter, but we know the position is hot.
+//
+// DENIAL VALUE CALCULATION:
+// Base value = number of possible words × 1.0
+// + Bonus for long words (5+ letters = +4, 4 letters = +2)
+// × Multiplier for adjacency:
+//   - 3+ adjacent tiles = ×2.5 (prime denial target)
+//   - 2 adjacent tiles = ×2.0 (good denial target)
+//   - 1 adjacent tile = ×1.3 (mild interest)
+//
+// EXAMPLE:
+// Position has 2 tiles adjacent, opponent could spell CAT, CATS, SCAT there.
+// Base: 3 words × 1.0 = 3
+// Long word bonus: SCAT is 4 letters = +2
+// Adjacency: 2 tiles = ×2.0
+// Denial value: (3 + 2) × 2.0 = 10
+//
+// USAGE:
+// float denial = ContestDetector.GetDenialValue(state, castPos, aiPlayer, wordScorer);
+// var contested = ContestDetector.FindContestedPositions(state, aiPlayer, wordScorer);
+// bool canOpponentReach = ContestDetector.IsContested(state, position, aiPlayer);
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
