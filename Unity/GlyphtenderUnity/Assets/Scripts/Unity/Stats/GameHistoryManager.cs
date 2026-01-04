@@ -1,3 +1,18 @@
+// =============================================================================
+// GameHistoryManager.cs - Game Session Tracking
+// =============================================================================
+// This file manages game history during play - the Unity bridge for stats.
+// Creates MoveRecords, handles save/resume, calculates stats on game end.
+//
+// LIFECYCLE:
+// 1. StartNewGame() - Initialize history for new game
+// 2. BeginMove() / SetMoveDestination() - Track move in progress
+// 3. RecordMove() - Save completed move with all details
+// 4. EndGame() - Calculate final stats, update lifetime, archive game
+//
+// Persists using StatsPersistence for game save/resume across sessions.
+// =============================================================================
+
 using System.Collections.Generic;
 using UnityEngine;
 using Glyphtender.Core;

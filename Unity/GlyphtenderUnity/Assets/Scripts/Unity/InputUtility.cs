@@ -1,3 +1,11 @@
+// =============================================================================
+// InputUtility.cs - Input Helper Functions
+// =============================================================================
+// This file provides shared input utilities for drag handlers.
+// Converts screen coordinates to world positions on the board plane.
+// Used by HexDragHandler and HandTileDragHandler for mouse/touch projection.
+// =============================================================================
+
 using UnityEngine;
 
 namespace Glyphtender.Unity

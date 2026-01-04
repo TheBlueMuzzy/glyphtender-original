@@ -1,3 +1,17 @@
+// =============================================================================
+// UIScaler.cs - Responsive UI Scaling System
+// =============================================================================
+// This file provides centralized responsive scaling for all UI elements.
+// Attached to UICamera. Handles portrait/landscape orientation changes.
+//
+// SCALING MODES:
+// - Width Fill: Scale UI to fill percentage of screen width
+// - Element Scale: Maintain consistent proportions regardless of ortho size
+// - Landscape Scale: Adjust for different aspect ratios (16:9 vs 21:9)
+//
+// Other UI components subscribe to OnLayoutChanged and use scaling methods.
+// =============================================================================
+
 using UnityEngine;
 using System;
 

@@ -1,3 +1,17 @@
+// =============================================================================
+// StatsPersistence.cs - Stats File I/O
+// =============================================================================
+// This file handles saving and loading stats data to local storage.
+// Uses Unity's JsonUtility for serialization to Application.persistentDataPath.
+//
+// FILE STRUCTURE:
+// - saves/current_game.json     - In-progress game (auto-saved each move)
+// - saves/lifetime_stats.json   - Player's cumulative statistics
+// - saves/game_history/         - Archive of completed games
+//
+// Supports game save/resume for app backgrounding and crash recovery.
+// =============================================================================
+
 using System;
 using System.IO;
 using UnityEngine;

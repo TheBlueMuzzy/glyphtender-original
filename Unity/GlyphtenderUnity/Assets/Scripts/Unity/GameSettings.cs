@@ -1,3 +1,11 @@
+// =============================================================================
+// GameSettings.cs - Runtime Settings Access
+// =============================================================================
+// This file provides a static interface to game settings.
+// Settings are persisted via SettingsManager but accessed here for convenience.
+// Currently exposes DragOffset setting for drag-and-drop input offset.
+// =============================================================================
+
 using UnityEngine;
 
 namespace Glyphtender.Unity
