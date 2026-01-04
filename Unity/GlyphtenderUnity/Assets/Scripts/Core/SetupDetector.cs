@@ -1,3 +1,50 @@
+// =============================================================================
+// SetupDetector.cs - AI Future Word Potential Analysis
+// =============================================================================
+// This file evaluates how well a move sets up FUTURE word opportunities.
+// A "Builder" personality uses this to create gaps and pillars strategically.
+//
+// BUILDER STRATEGY:
+// Instead of always scoring now, Builders place tiles that create:
+// - Gaps: Empty hexes between tiles where one letter completes a word
+// - Pillars: Strategic tiles that can be extended in multiple directions
+// - Intersections: Positions where multiple leylines meet for combo potential
+//
+// EVALUATION FACTORS:
+//
+// 1. Productive Gaps (×3.0 each)
+//    A gap is an empty hex between two tiles on a leyline.
+//    "Productive" means filling it could complete a word.
+//    Pattern: TILE - GAP - TILE where GAP can complete a word.
+//
+// 2. Extension Paths (×2.0 each)
+//    Empty hexes at the end of tile chains.
+//    More paths = more ways to extend words later.
+//
+// 3. Leyline Crossings
+//    How many separate tile chains this position connects.
+//    3+ chains = +5.0 (excellent intersection)
+//    2 chains = +3.0 (good intersection)
+//    Multi-word scoring potential on future turns.
+//
+// 4. Spacing Bonus
+//    Rewards loose placements with room to grow:
+//    - 1 tile neighbor + 4+ empty = +4.0 (extending outward)
+//    - 2 tile neighbors + 3+ empty = +3.0 (bridging with room)
+//    - 4+ empty neighbors = +2.0 (good spacing)
+//    - 3+ tile neighbors = -2.0 (too clustered, filling in not building)
+//
+// WHY THIS MATTERS:
+// A move that scores 5 points now but creates a gap worth 12 points next
+// turn is often better than a move that scores 8 points with no setup.
+// The Builder AI trait (SetupFocus) weights this value.
+//
+// USAGE:
+// var setup = SetupDetector.Evaluate(state, castPos, letter, player, wordScorer);
+// float setupValue = setup.TotalValue;
+// bool hasPromise = SetupDetector.HasSetupPotential(state, position);
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
