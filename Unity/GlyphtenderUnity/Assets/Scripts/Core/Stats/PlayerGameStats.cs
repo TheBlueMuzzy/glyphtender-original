@@ -1,3 +1,25 @@
+// =============================================================================
+// PlayerGameStats.cs - Per-Game Statistics
+// =============================================================================
+// This file contains calculated statistics for a completed game.
+// These are derived from GameHistory by GameStatsCalculator.
+//
+// CATEGORIES:
+// - Score: Final score, word points, tangle bonus
+// - Words: Longest word, best turn, word count, multi-word plays
+// - Investment: Tiles played vs tiles in scored words (efficiency)
+// - Efficiency: Points per turn, turns without scoring
+// - Cycling: How often player discarded tiles
+// - Tangles: Times tangled, self-tangles, tangles caused
+// - Aggression: Blocking behavior (casts/moves on opponent leylines)
+// - Letter/Word tracking: Most used letters and words
+//
+// USED FOR:
+// - End-of-game summary screen
+// - Radar chart calculation
+// - Lifetime stats aggregation
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 

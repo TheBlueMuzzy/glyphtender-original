@@ -1,3 +1,26 @@
+// =============================================================================
+// GameHistory.cs - Complete Game Recording
+// =============================================================================
+// This file stores the complete history of a game for replay, statistics,
+// and save/resume functionality.
+//
+// CONTENTS:
+// - Game identity (ID, timestamps)
+// - Player info (who played, human vs AI)
+// - Initial state (starting hands, random seed for tile bag)
+// - Move history (complete move-by-move record)
+// - Final result (scores, winner, tangles)
+//
+// USAGE:
+// var history = GameHistory.Create(yellowPlayer, bluePlayer, seed);
+// history.CaptureInitialHands(yellowHand, blueHand);
+// history.AddMove(moveRecord);  // Each turn
+// history.Complete(gameResult); // When game ends
+//
+// SERIALIZATION:
+// This class is [Serializable] and can be converted to JSON for storage.
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
@@ -5,6 +28,7 @@ namespace Glyphtender.Core.Stats
 {
     /// <summary>
     /// Complete history of a game. Serializable to JSON for save/resume.
+    /// Contains everything needed to replay the game or compute statistics.
     /// </summary>
     [Serializable]
     public class GameHistory
