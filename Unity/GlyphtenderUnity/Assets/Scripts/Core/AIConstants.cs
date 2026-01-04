@@ -1,3 +1,33 @@
+// =============================================================================
+// AIConstants.cs - Centralized AI Tuning Values
+// =============================================================================
+// This file collects all the "magic numbers" used by the AI system in one
+// place for easy tuning and reference. Instead of having numbers scattered
+// throughout AIPerception.cs, Personality.cs, and AIBrain.cs, they're here.
+//
+// ORGANIZATION:
+// - Trait Bounds: Min/max for the 1-10 trait scale
+// - Difficulty Scaling: How Apprentice/Archmage differ from Journeyman
+// - Morale Thresholds: When opponent scores trigger emotional responses
+// - Situational Thresholds: Score lead, pressure, hand quality triggers
+// - Trait Shift Amounts: How much traits change when situations apply
+// - Perception: Score tracking, confidence, momentum calculations
+// - Hand Quality: Letter balance assessment values
+// - Glyphling Pressure: Escape route and danger assessment
+// - Junk Letters: When a letter is hard to use productively
+//
+// HOW TO USE THIS FILE:
+// When tuning AI behavior, look here first. For example:
+// - AI too aggressive when losing? Adjust LeadBehind threshold
+// - AI too confident in score estimates? Increase ConfidenceDecay
+// - Hand quality assessment off? Adjust vowel/consonant thresholds
+//
+// These constants are referenced by:
+// - Personality.cs (situational trait shifts)
+// - AIPerception.cs (fuzzy perception calculations)
+// - AIMoveEvaluator.cs (move scoring)
+// =============================================================================
+
 namespace Glyphtender.Core
 {
     /// <summary>
@@ -40,13 +70,13 @@ namespace Glyphtender.Core
 
         #region Morale Thresholds
 
-        /// <summary>Opponent score threshold for amplified morale effect (×1.5).</summary>
+        /// <summary>Opponent score threshold for amplified morale effect (ï¿½1.5).</summary>
         public const int MoraleScoreAmplified = 17;
 
-        /// <summary>Opponent score threshold for full morale effect (×1.0).</summary>
+        /// <summary>Opponent score threshold for full morale effect (ï¿½1.0).</summary>
         public const int MoraleScoreFull = 12;
 
-        /// <summary>Opponent score threshold for minor morale effect (×0.5).</summary>
+        /// <summary>Opponent score threshold for minor morale effect (ï¿½0.5).</summary>
         public const int MoraleScoreMinor = 8;
 
         /// <summary>Morale multiplier for amplified effect.</summary>
