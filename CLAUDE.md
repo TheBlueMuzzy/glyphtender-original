@@ -1,5 +1,14 @@
 # The Glyphtender's Trial - Project Context
 
+## User Commands
+Quick commands the user can say:
+- **"commit"** - Stage all changes and commit with descriptive message
+- **"look at handoff"** or **"check handoff"** - Read HANDOFF.md for Claude Chat context
+- **"status"** - Show git status and summary of current work
+- **"push"** - Push commits to remote
+
+---
+
 ## Claude Code Session Process
 
 ### At Session Start
