@@ -1,10 +1,34 @@
+// =============================================================================
+// StatsDataStructure.cs - Data Classes for Game Recording
+// =============================================================================
+// This file contains the data structures used to record game events.
+// These are serializable for saving/loading game history.
+//
+// CLASSES:
+// - WordScored: A word that was formed and scored
+// - TangleEvent: When a glyphling got trapped
+// - MoveRecord: Complete record of a single turn
+// - PlayerInfo: Who is playing (human or AI)
+// - GameResult: Final scores and winner
+//
+// USAGE:
+// These are pure data classes - they hold information but don't compute it.
+// GameStatsCalculator uses these to derive statistics.
+// GameHistory uses these to store the complete game log.
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
 namespace Glyphtender.Core.Stats
 {
+    // =========================================================================
+    // WORD SCORED - Record of a word formed during play
+    // =========================================================================
+
     /// <summary>
     /// A word that was scored during a turn.
+    /// Records both the word and how points were calculated.
     /// </summary>
     [Serializable]
     public class WordScored
@@ -26,8 +50,13 @@ namespace Glyphtender.Core.Stats
         }
     }
 
+    // =========================================================================
+    // TANGLE EVENT - When a glyphling got trapped
+    // =========================================================================
+
     /// <summary>
     /// Records a tangle event.
+    /// A tangle occurs when a glyphling has no valid moves.
     /// </summary>
     [Serializable]
     public class TangleEvent
@@ -38,8 +67,13 @@ namespace Glyphtender.Core.Stats
         public HexCoord Position;            // Where the tangle occurred
     }
 
+    // =========================================================================
+    // MOVE RECORD - Complete record of a single turn
+    // =========================================================================
+
     /// <summary>
-    /// Records a single move. Enough data to reconstruct board state.
+    /// Records a single move. Contains enough data to reconstruct board state
+    /// or replay the game.
     /// </summary>
     [Serializable]
     public class MoveRecord
@@ -78,8 +112,13 @@ namespace Glyphtender.Core.Stats
         }
     }
 
+    // =========================================================================
+    // PLAYER INFO - Who is playing
+    // =========================================================================
+
     /// <summary>
     /// Player identification for a game.
+    /// Tracks whether player is human or AI, and AI personality if applicable.
     /// </summary>
     [Serializable]
     public class PlayerInfo
@@ -125,8 +164,13 @@ namespace Glyphtender.Core.Stats
         }
     }
 
+    // =========================================================================
+    // GAME RESULT - Final scores and winner
+    // =========================================================================
+
     /// <summary>
     /// Final game result.
+    /// Includes scores, tangle bonuses, and forfeit information.
     /// </summary>
     [Serializable]
     public class GameResult
