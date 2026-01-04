@@ -1,4 +1,17 @@
-﻿using UnityEngine;
+// =============================================================================
+// GameUIController.cs - Game UI Management
+// =============================================================================
+// This file manages in-game UI elements: confirm/cancel buttons, menu button,
+// and turn indicators. Attached to UI camera for fixed positioning.
+//
+// UI ELEMENTS:
+// - Confirm button (green checkmark)
+// - Cancel/Reset button (red X)
+// - Menu button (opens pause menu)
+// - Turn indicator text
+// =============================================================================
+
+using UnityEngine;
 using Glyphtender.Core;
 using UnityEngine.Rendering;
 

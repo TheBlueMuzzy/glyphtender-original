@@ -1,3 +1,16 @@
+// =============================================================================
+// CameraController.cs - Camera Control
+// =============================================================================
+// This file controls the main camera position, zoom, and panning.
+// Supports mobile pinch-zoom and bounded panning within board limits.
+//
+// FEATURES:
+// - Auto-fit board on start
+// - Pinch zoom with min/max limits
+// - Pan with bounds checking
+// - Portrait/landscape adaptation
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 

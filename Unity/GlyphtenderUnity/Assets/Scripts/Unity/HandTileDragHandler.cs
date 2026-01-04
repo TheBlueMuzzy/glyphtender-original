@@ -1,3 +1,18 @@
+// =============================================================================
+// HandTileDragHandler.cs - Drag Input for Hand Tiles
+// =============================================================================
+// This file handles drag-and-drop for letter tiles from the player's hand.
+// Attached to each hand tile GameObject by HandController.
+//
+// INPUT FLOW:
+// 1. Tap hand tile -> Start dragging (tile follows finger/mouse)
+// 2. Drag over valid cast position -> Hover highlights hex
+// 3. Release on valid hex -> Place tile, trigger scoring preview
+// 4. Release elsewhere -> Snap back to hand
+//
+// Only active when GameManager.CurrentInputMode is Drag.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 
