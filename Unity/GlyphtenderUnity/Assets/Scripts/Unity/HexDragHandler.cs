@@ -1,3 +1,18 @@
+// =============================================================================
+// HexDragHandler.cs - Drag Input for Glyphlings
+// =============================================================================
+// This file handles drag-and-drop input for glyphling movement.
+// Attached to each hex GameObject by BoardRenderer during board creation.
+//
+// INPUT FLOW:
+// 1. Touch/click on hex with your glyphling -> Start dragging
+// 2. Drag glyphling to valid destination -> Hover highlights hex
+// 3. Release on valid hex -> Move glyphling, show valid casts
+// 4. Release on invalid hex -> Snap back to original position
+//
+// Only active when GameManager.CurrentInputMode is Drag (not Tap).
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 
@@ -6,10 +21,6 @@ namespace Glyphtender.Unity
     /// <summary>
     /// Handles drag input on hex tiles for glyphling movement.
     /// Attached to each hex GameObject by BoardRenderer.
-    /// 
-    /// Tap a hex with your glyphling to start dragging it.
-    /// Drop on a valid move destination to move.
-    /// 
     /// Only active when GameManager.CurrentInputMode is Drag.
     /// </summary>
     public class HexDragHandler : MonoBehaviour

@@ -1,4 +1,19 @@
-﻿using UnityEngine;
+// =============================================================================
+// HandController.cs - Player Hand UI Management
+// =============================================================================
+// This file manages the visual display of the player's hand (letter tiles).
+// The hand is rendered in a separate UI layer so it stays fixed during
+// board zoom/pan operations.
+//
+// FEATURES:
+// - Shows letter tiles for current player (8 tiles)
+// - Cycle mode: Tap tiles to mark for discard
+// - Draft phase: Shows unplaced glyphlings instead of tiles
+// - Scales based on turn state (smaller when not placing)
+// - Supports tap and drag input modes
+// =============================================================================
+
+using UnityEngine;
 using Glyphtender.Core;
 using System.Collections;
 using System.Collections.Generic;

@@ -1,3 +1,18 @@
+// =============================================================================
+// HexClickHandler.cs - Tap Input for Hexes
+// =============================================================================
+// This file handles tap/click input on hex tiles for the Tap input mode.
+// Attached to each hex GameObject by BoardRenderer during board creation.
+//
+// INPUT FLOW:
+// 1. Tap hex with your glyphling -> Select that glyphling (show valid moves)
+// 2. Tap valid move hex -> Select as destination (show valid casts)
+// 3. Tap valid cast hex -> Select as cast position
+// 4. Confirm button -> Execute move
+//
+// Only active when GameManager.CurrentInputMode is Tap (not Drag).
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 
@@ -6,10 +21,6 @@ namespace Glyphtender.Unity
     /// <summary>
     /// Handles tap input on hex tiles.
     /// Attached to each hex GameObject by BoardRenderer.
-    /// 
-    /// Handles glyphling selection (tap hex with your glyphling)
-    /// and destination/cast selection (tap valid move/cast hex).
-    /// 
     /// Only active when GameManager.CurrentInputMode is Tap.
     /// </summary>
     public class HexClickHandler : MonoBehaviour
