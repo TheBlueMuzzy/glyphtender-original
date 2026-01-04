@@ -1,10 +1,57 @@
-﻿using System;
+// =============================================================================
+// AIMoveEvaluator.cs - AI Move Scoring and Evaluation
+// =============================================================================
+// This file handles evaluating potential moves and scoring them based on
+// the AI's personality traits. It's the core of how the AI decides which
+// move is "best" according to its current personality.
+//
+// HOW IT WORKS:
+// 1. AIBrain generates all legal moves (move glyphling + cast tile)
+// 2. Each move is passed to AIMoveEvaluator.Evaluate()
+// 3. The evaluator simulates the move on a cloned game state
+// 4. Various factors are calculated (word points, blocking, tangle threat, etc.)
+// 5. Each factor is weighted by the relevant personality trait
+// 6. Final TotalScore determines which move the AI picks
+//
+// EVALUATION FACTORS:
+// - WordPoints: Points scored from formed words (weighted by Greed)
+// - LongestWordLength: Length of longest word (weighted by Verbosity)
+// - WordCount: Number of words formed (weighted by Cleverness)
+// - BlocksOpponent: How much this restricts opponent mobility (weighted by Spite)
+// - ThreatensTangle: Pressure on opponent glyphlings (weighted by Aggression)
+// - StealsWord: Using opponent's tiles to score (weighted by Opportunism)
+// - SelfTangleRisk: Danger to AI's own glyphling (PENALIZED by Protectiveness)
+// - PositionalValue: Escape routes after move (weighted by Positional)
+// - TrapScore: Movement restriction value (weighted by TrapFocus)
+// - DenialValue: Blocking opponent's contested positions (weighted by DenialFocus)
+// - SetupValue: Future word potential from gaps/pillars (weighted by SetupFocus)
+// - JunkLetterBonus: Value of dumping hard-to-use letters
+//
+// KILL SHOT LOGIC:
+// A "kill shot" ends the game (opponent can't move after this).
+// The AI only pursues kill shots when it believes it's winning:
+// - Way ahead (perceivedLead > 10): +20 bonus - go for the win!
+// - Slightly ahead: +10 bonus
+// - Close or behind: Small or no bonus - need more points first
+//
+// CLASSES IN THIS FILE:
+// - AIMove: Simple data class (glyphling, destination, cast position, letter)
+// - EvaluatedMove: Move with all its scoring factors and final score
+// - AIMoveEvaluator: Static class that does the evaluation
+// =============================================================================
+
+using System;
 using System.Collections.Generic;
 
 namespace Glyphtender.Core
 {
+    // =========================================================================
+    // AI MOVE - What move the AI could make
+    // =========================================================================
+
     /// <summary>
     /// A complete move the AI could make.
+    /// Includes which glyphling to move, where to move it, and what letter to cast where.
     /// </summary>
     public class AIMove
     {
@@ -28,8 +75,14 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // EVALUATED MOVE - Move with scoring breakdown
+    // =========================================================================
+
     /// <summary>
     /// A move with its evaluation breakdown.
+    /// Contains all the individual factors that went into the score,
+    /// plus the final weighted TotalScore and human-readable Reasoning.
     /// </summary>
     public class EvaluatedMove
     {
@@ -53,12 +106,23 @@ namespace Glyphtender.Core
         // Final weighted score
         public float TotalScore { get; set; }
 
-        // For debugging
+        // For debugging - human-readable explanation of why this move scored well
         public string Reasoning { get; set; }
     }
 
+    // =========================================================================
+    // AI MOVE EVALUATOR - The scoring engine
+    // =========================================================================
+
     /// <summary>
     /// Evaluates moves based on personality-weighted factors.
+    /// This is where personality traits actually affect decision-making.
+    ///
+    /// The key insight is that the SAME move might score very differently
+    /// for different personalities:
+    /// - A Bully (high Aggression, low Protectiveness) loves risky tangle threats
+    /// - A Builder (high SetupFocus) values future word potential
+    /// - A Scholar (high Verbosity) wants long, obscure words
     /// </summary>
     public static class AIMoveEvaluator
     {
