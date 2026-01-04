@@ -1,3 +1,20 @@
+// =============================================================================
+// LifetimeStatsUpdater.cs - Aggregates Game Stats into Career Stats
+// =============================================================================
+// This file updates a player's lifetime statistics after each completed game.
+// It handles aggregation of per-game stats, record tracking, and radar snapshots.
+//
+// USAGE:
+// LifetimeStatsUpdater.UpdateFromGame(lifetimeStats, gameStats, playerColor);
+//
+// WHAT IT UPDATES:
+// - Game counts (wins/losses/ties by opponent type)
+// - Aggregated totals (points, words, tangles, etc.)
+// - Personal records (highest score, longest word, best turn)
+// - Favorite letter/word tracking
+// - Radar chart snapshots (every 50 games)
+// =============================================================================
+
 using System.Linq;
 
 namespace Glyphtender.Core.Stats

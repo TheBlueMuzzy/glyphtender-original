@@ -1,3 +1,16 @@
+// =============================================================================
+// GameStatsCalculator.cs - Derives Statistics from Game History
+// =============================================================================
+// This file processes a completed GameHistory and calculates all statistics.
+// It's the main entry point for turning raw game data into useful metrics.
+//
+// USAGE:
+// var history = ...; // Complete game with Result set
+// GameStats stats = GameStatsCalculator.Calculate(history);
+// PlayerGameStats yellow = stats.YellowStats;
+// PlayerGameStats blue = stats.BlueStats;
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;

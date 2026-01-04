@@ -1,3 +1,13 @@
+// =============================================================================
+// LeylineDetector.cs - Blocking Behavior Detection
+// =============================================================================
+// This file detects when moves occur on opponent-controlled leylines.
+// Used by the stats system to track blocking/aggressive play behavior.
+//
+// A leyline is "controlled" by a glyphling if the glyphling sits on that line.
+// Casting or moving onto an opponent's leyline is considered blocking behavior.
+// =============================================================================
+
 using System.Collections.Generic;
 
 namespace Glyphtender.Core

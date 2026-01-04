@@ -1,3 +1,26 @@
+// =============================================================================
+// LifetimeStats.cs - Career Statistics Tracking
+// =============================================================================
+// This file contains all-time statistics for a player across many games.
+// Stats are split by opponent type (vs AI, vs Human) for meaningful comparison.
+//
+// RADAR CHART:
+// The game features a 6-axis radar chart showing playstyle:
+//
+// WORDSMITH HEMISPHERE (spelling focus):
+// - MultiWord: Rate of 2+ word plays
+// - Value: Points per tile efficiency
+// - Investment: How often your tiles contribute to words
+//
+// TANGLESMITH HEMISPHERE (area control focus):
+// - Trapper: Tangles caused per game
+// - Aggression: Blocking play rate (casts/moves on opponent leylines)
+// - Resilience: Win rate when your own glyphlings were tangled
+//
+// SNAPSHOTS:
+// Every 50 games, a RadarSnapshot is saved to track skill progression.
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 

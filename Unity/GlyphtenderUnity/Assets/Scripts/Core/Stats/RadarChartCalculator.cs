@@ -1,3 +1,25 @@
+// =============================================================================
+// RadarChartCalculator.cs - Playstyle Visualization
+// =============================================================================
+// This file calculates the 6-axis radar chart values that visualize playstyle.
+// The radar has two hemispheres representing different aspects of play.
+//
+// WORDSMITH HEMISPHERE (spelling-focused play):
+// - MultiWord: How often you score 2+ words in one turn (intersection play)
+// - Value: Points per tile efficiency (maximum value extraction)
+// - Investment: Own-tile usage in words (vs using opponent tiles)
+//
+// TANGLESMITH HEMISPHERE (area-control play):
+// - Trapper: Tangles caused per game (actively hunting opponents)
+// - Aggression: Rate of blocking plays (contesting opponent space)
+// - Resilience: Win rate when tangled (strategic sacrifice or recovery)
+//
+// NORMALIZATION:
+// All values are normalized to 0.0-1.0 range using expected baselines:
+// - 0.5 = average player
+// - 0.0/1.0 = extreme ends of the spectrum
+// =============================================================================
+
 using System;
 
 namespace Glyphtender.Core.Stats
