@@ -1,3 +1,11 @@
+// =============================================================================
+// ScoreDisplay.cs - Score Preview UI
+// =============================================================================
+// This file shows the score preview during move selection.
+// Displays "+5" style text when hovering over a position that would score.
+// Parented to UI camera so it stays fixed during board pan/zoom.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 
@@ -5,8 +13,7 @@ namespace Glyphtender.Unity
 {
     /// <summary>
     /// Displays score preview in 3D space, parented to UI camera.
-    /// Shows preview of points being added during move selection.
-    /// Score display and winner text now handled by EndGameScreen.
+    /// Score display and winner text handled by EndGameScreen.
     /// </summary>
     public class ScoreDisplay : MonoBehaviour
     {

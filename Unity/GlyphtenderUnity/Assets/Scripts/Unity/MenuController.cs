@@ -1,3 +1,16 @@
+// =============================================================================
+// MenuController.cs - In-Game Menu System
+// =============================================================================
+// This file manages the in-game menu (pause menu) that appears when tapping
+// the menu button. Provides settings adjustment, game restart, and quit.
+//
+// MENU OPTIONS:
+// - Input mode (Tap/Drag)
+// - AI speed (Slow/Normal/Fast/Instant)
+// - Hand size slider
+// - Restart/Quit buttons
+// =============================================================================
+
 using UnityEngine;
 using UnityEngine.Rendering;
 using System;

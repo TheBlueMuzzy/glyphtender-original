@@ -1,3 +1,15 @@
+// =============================================================================
+// TouchInputController.cs - Mobile Touch Input
+// =============================================================================
+// This file handles touch input for mobile devices, including:
+// - Pan: Single finger drag to move the camera
+// - Pinch zoom: Two fingers to scale the board view
+// - Double-tap zoom: Quick toggle between zoom levels
+// - Tap: Single tap for selection (coordinates with HexClickHandler)
+//
+// Coordinates with InputStateManager to avoid conflicting with drag handlers.
+// =============================================================================
+
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -6,7 +18,6 @@ namespace Glyphtender.Unity
     /// <summary>
     /// Handles touch input for mobile devices.
     /// Manages pan, pinch zoom, and double-tap zoom.
-    /// Coordinates with existing click handlers for selectables.
     /// </summary>
     public class TouchInputController : MonoBehaviour
     {
