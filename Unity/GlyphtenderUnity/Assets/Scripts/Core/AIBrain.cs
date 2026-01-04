@@ -1,3 +1,39 @@
+// =============================================================================
+// AIBrain.cs - The AI's Decision-Making Core
+// =============================================================================
+// This is the main entry point for AI decision-making. It coordinates:
+// - Perception (what the AI "sees" about the game)
+// - Personality (how the AI weighs different factors)
+// - Move generation (what moves are possible)
+// - Move evaluation (which move is "best")
+//
+// THE DECISION PIPELINE:
+// 1. Update perception of game state (scores, pressure, hand quality)
+// 2. Roll effective personality traits (base + situation + difficulty + morale)
+// 3. Generate candidate moves (all legal glyphling moves + casts)
+// 4. Evaluate each candidate using personality-weighted scoring
+// 5. Select from top moves with weighted randomness
+//
+// KEY METHODS:
+// - ChooseMove(state): Main method - returns the AI's chosen move
+// - ChooseDraftPosition(state, positions): Pick where to place glyphling
+// - ChooseDiscards(state): Pick which letters to discard in cycle mode
+//
+// DIFFICULTY LEVELS:
+// - Apprentice: Wider trait ranges, weaker shifts
+// - Journeyman: Normal trait ranges
+// - Archmage: Tighter trait ranges, stronger shifts
+//
+// LETTER VALUES (for discard decisions):
+// Higher value = more useful, less likely to discard
+// - 5: E, A (most versatile vowels)
+// - 4: I, O, N, R, T, S (common letters)
+// - 3: L, U, D
+// - 2: G, B, C, M, P, F, H
+// - 1: V, W, Y, K
+// - 0: J, X, Z, Q (hardest to use)
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,6 +43,8 @@ namespace Glyphtender.Core
     /// <summary>
     /// The main AI controller that makes decisions.
     /// Ties together perception, personality, detection, and evaluation.
+    ///
+    /// Create one AIBrain per AI player at game start. Call ChooseMove() each turn.
     /// </summary>
     public class AIBrain
     {
