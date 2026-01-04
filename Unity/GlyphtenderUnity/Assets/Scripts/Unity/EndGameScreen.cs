@@ -1,3 +1,16 @@
+// =============================================================================
+// EndGameScreen.cs - Game Over Statistics
+// =============================================================================
+// This file displays the game-over screen with per-game statistics.
+// Shows both players' stats side-by-side with winner highlight.
+//
+// DISPLAYED STATS:
+// - Final scores with tangle bonus breakdown
+// - Longest word, most valuable play
+// - Words formed, multi-word plays
+// - Tangles caused/received
+// =============================================================================
+
 using UnityEngine;
 using UnityEngine.Rendering;
 using System.Collections.Generic;

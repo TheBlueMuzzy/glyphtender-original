@@ -1,3 +1,17 @@
+// =============================================================================
+// SettingsManager.cs - Persistent Game Settings
+// =============================================================================
+// This file manages game settings that persist between sessions.
+// Saves to JSON file in Application.persistentDataPath.
+//
+// SAVED SETTINGS:
+// - Play mode (Local2P, VsAI, AIvsAI)
+// - AI personalities and difficulties
+// - 2-letter words toggle
+// - Board size
+// - AI speed, input mode, drag offset
+// =============================================================================
+
 using UnityEngine;
 using System;
 using System.IO;

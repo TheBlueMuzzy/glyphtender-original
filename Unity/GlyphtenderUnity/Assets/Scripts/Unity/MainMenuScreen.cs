@@ -1,3 +1,17 @@
+// =============================================================================
+// MainMenuScreen.cs - Pre-Game Menu
+// =============================================================================
+// This file manages the main menu shown before game starts.
+// Allows selecting play mode, AI personality/difficulty, and game settings.
+//
+// MENU OPTIONS:
+// - Play Mode: Local 2P, vs AI, AI vs AI, Local 3P, Local 4P
+// - AI Personality: Balanced, Bully, Scholar, Builder
+// - AI Difficulty: Apprentice, 1st Class, Archmage
+// - 2-Letter Words toggle
+// - Board Size: Small, Large
+// =============================================================================
+
 using UnityEngine;
 using UnityEngine.Rendering;
 using System.Collections.Generic;
@@ -7,7 +21,6 @@ namespace Glyphtender.Unity
 {
     /// <summary>
     /// Main menu screen shown before game starts.
-    /// Allows player to select play mode and AI settings.
     /// Uses 3D UI pattern matching MenuController/EndGameScreen.
     /// </summary>
     public class MainMenuScreen : MonoBehaviour
