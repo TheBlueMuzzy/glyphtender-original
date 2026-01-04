@@ -1,3 +1,14 @@
+// =============================================================================
+// AIManager.cs - AI Player Management
+// =============================================================================
+// This file manages AI controllers for the game, supporting:
+// - Human vs AI (one AIController enabled)
+// - AI vs AI (both AIControllers enabled)
+// - Human vs Human (both disabled)
+//
+// Also handles AI speed settings (Slow/Normal/Fast/Instant).
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 

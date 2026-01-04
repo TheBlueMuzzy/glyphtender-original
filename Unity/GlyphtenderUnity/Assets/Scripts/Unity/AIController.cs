@@ -1,3 +1,21 @@
+// =============================================================================
+// AIController.cs - Single AI Player Control
+// =============================================================================
+// This file controls one AI player's turn execution in Unity.
+// It bridges the pure C# AIBrain with Unity's coroutine-based animation.
+//
+// KEY FEATURES:
+// - Coroutine-based turn execution for smooth animation
+// - Configurable think time for natural feel
+// - Speed multiplier for AI vs AI spectating
+// - Handles both normal turns and draft phase
+// - Cycle mode handling when no valid word moves
+//
+// PERSONALITY AND DIFFICULTY:
+// - Personality sets the AI's playstyle (Bully, Scholar, Builder, etc.)
+// - Difficulty affects trait ranges and shift amounts
+// =============================================================================
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;

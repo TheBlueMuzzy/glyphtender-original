@@ -1,3 +1,17 @@
+// =============================================================================
+// HexCoordConverter.cs - Hex/World Position Conversion
+// =============================================================================
+// This file handles conversion between hex grid coordinates (HexCoord) and
+// Unity world positions (Vector3). Uses flat-top hex layout with offset columns.
+//
+// COORDINATE MAPPING:
+// - Columns go left-to-right (x-axis in world space)
+// - Rows go top-to-bottom (z-axis in world space)
+// - Odd columns are offset vertically by half a hex height
+//
+// Extracted from BoardRenderer to allow reuse by other components.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 
@@ -5,8 +19,6 @@ namespace Glyphtender.Unity
 {
     /// <summary>
     /// Static utility for converting between hex coordinates and world positions.
-    /// Extracted from BoardRenderer to allow reuse without rendering dependencies.
-    /// 
     /// Uses flat-top hex layout with offset columns.
     /// </summary>
     public static class HexCoordConverter
