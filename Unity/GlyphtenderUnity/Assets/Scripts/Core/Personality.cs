@@ -1,24 +1,78 @@
-﻿using System;
+// =============================================================================
+// Personality.cs - AI Personality System
+// =============================================================================
+// This file defines how different AI personalities behave.
+// Instead of one "optimal" AI, we have personalities with different play styles.
+//
+// KEY CONCEPT: TRAIT RANGES
+// Each trait (like Aggression) isn't a fixed number - it's a RANGE.
+// Every turn, the AI "rolls" within that range to get its effective value.
+// This creates natural variation while staying true to the personality.
+//
+// Example: Bully has Aggression [8, 10]
+// - Turn 1: might roll 9.2 (very aggressive)
+// - Turn 2: might roll 8.1 (less aggressive, but still high)
+// - A Scholar with Aggression [3, 5] would never reach 8+
+//
+// SITUATIONAL SHIFTS
+// The ranges shift based on game state:
+// - Behind in score? Aggression range shifts UP
+// - Glyphling in danger? Protectiveness shifts UP
+// - Bad hand? Greed shifts DOWN
+// This makes the AI feel "alive" - reacting to the situation.
+//
+// TRAITS EXPLAINED (scale 1-10):
+// - Aggression: How much to prioritize attacking/blocking opponent
+// - Greed: How important is maximizing score vs other goals
+// - Protectiveness: How much to keep own glyphlings safe
+// - Patience: Willingness to wait for better opportunities
+// - Spite: Willingness to hurt opponent even at own cost
+// - Positional: Value of board control and mobility
+// - Cleverness: Preference for multi-word combinations
+// - Verbosity: Preference for longer/rarer words
+// - Opportunism: Jump on unexpected opportunities
+// - RiskTolerance: Accept variance for higher potential
+// - TrapFocus: Priority on trapping opponent's glyphlings
+// - DenialFocus: Priority on blocking opponent's word options
+// - SetupFocus: Priority on creating future scoring opportunities
+// =============================================================================
+
+using System;
 
 namespace Glyphtender.Core
 {
+    // =========================================================================
+    // DIFFICULTY LEVELS
+    // =========================================================================
+
     /// <summary>
-    /// AI difficulty levels affecting trait consistency and power.
+    /// AI difficulty affects how consistently and optimally it plays.
+    /// - Apprentice: Wider trait ranges, shifted toward weaker play
+    /// - FirstClass: Normal difficulty (baseline)
+    /// - Archmage: Tighter ranges, shifted toward optimal play
     /// </summary>
     public enum AIDifficulty
     {
-        Apprentice,  // Easy - wider ranges, lower average
-        FirstClass,  // Medium - baseline
-        Archmage     // Hard - tighter ranges, higher average
+        Apprentice,  // Easy - more random, worse on average
+        FirstClass,  // Medium - the baseline experience
+        Archmage     // Hard - more consistent, better on average
     }
 
+    // =========================================================================
+    // TRAIT RANGE CLASS
+    // =========================================================================
+
     /// <summary>
-    /// A trait with a range of possible values.
-    /// Each turn, the AI rolls within this range (after situational shifts).
+    /// A range of values for a single trait.
+    /// Each turn, the AI rolls within this range.
+    /// The range can shift based on game situation.
     /// </summary>
     public class TraitRange
     {
+        /// <summary>Minimum possible value when rolling.</summary>
         public float Min { get; set; }
+
+        /// <summary>Maximum possible value when rolling.</summary>
         public float Max { get; set; }
 
         public TraitRange(float min, float max)
@@ -28,7 +82,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Creates a copy of this range.
+        /// Creates a copy of this range (for shifting without modifying original).
         /// </summary>
         public TraitRange Clone()
         {
@@ -36,14 +90,16 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Shifts both bounds by an amount, clamped to trait bounds.
+        /// Shifts both min and max by an amount.
+        /// Used when game situation affects the whole range.
+        /// Example: Behind in score → shift Aggression range up
         /// </summary>
         public void Shift(float amount)
         {
             Min = Clamp(Min + amount, AIConstants.TraitMin, AIConstants.TraitMax);
             Max = Clamp(Max + amount, AIConstants.TraitMin, AIConstants.TraitMax);
 
-            // Ensure min <= max
+            // Ensure min is still <= max after shifting
             if (Min > Max)
             {
                 float temp = Min;
@@ -53,7 +109,8 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Shifts only the lower bound.
+        /// Shifts only the minimum (floor).
+        /// Raises the guaranteed minimum behavior.
         /// </summary>
         public void ShiftMin(float amount)
         {
@@ -62,7 +119,8 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Shifts only the upper bound.
+        /// Shifts only the maximum (ceiling).
+        /// Lowers the maximum possible behavior.
         /// </summary>
         public void ShiftMax(float amount)
         {
@@ -71,7 +129,9 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Applies difficulty scaling to this range.
+        /// Applies difficulty scaling.
+        /// - Apprentice: Wider range, shifted toward lower values
+        /// - Archmage: Tighter range, shifted toward higher values
         /// </summary>
         public void ApplyDifficulty(AIDifficulty difficulty)
         {
@@ -81,13 +141,15 @@ namespace Glyphtender.Core
             switch (difficulty)
             {
                 case AIDifficulty.Apprentice:
+                    // Wider range (more random) + shifted lower (worse average)
                     halfRange *= AIConstants.ApprenticeRangeMultiplier;
                     center += AIConstants.ApprenticeCenterShift;
                     break;
                 case AIDifficulty.FirstClass:
-                    // No change
+                    // No change - this is the baseline
                     break;
                 case AIDifficulty.Archmage:
+                    // Tighter range (more consistent) + shifted higher (better average)
                     halfRange *= AIConstants.ArchmageRangeMultiplier;
                     center += AIConstants.ArchmageCenterShift;
                     break;
@@ -105,7 +167,8 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Rolls a value within this range.
+        /// Rolls a random value within this range.
+        /// Called at the start of each turn.
         /// </summary>
         public float Roll(Random random)
         {
@@ -125,25 +188,37 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // PERSONALITY TRAIT RANGES
+    // =========================================================================
+
     /// <summary>
-    /// Base personality traits as ranges.
-    /// These define the personality's tendencies — the space of possibility.
+    /// The base personality - a collection of trait ranges.
+    /// These ranges define who this AI is.
+    /// They get shifted by game situation, but this is the baseline.
     /// </summary>
     public class PersonalityTraitRanges
     {
-        public TraitRange Aggression { get; set; }
-        public TraitRange Greed { get; set; }
-        public TraitRange Protectiveness { get; set; }
-        public TraitRange Patience { get; set; }
-        public TraitRange Spite { get; set; }
-        public TraitRange Positional { get; set; }
-        public TraitRange Cleverness { get; set; }
-        public TraitRange Verbosity { get; set; }
-        public TraitRange Opportunism { get; set; }
-        public TraitRange RiskTolerance { get; set; }
-        public TraitRange TrapFocus { get; set; }
-        public TraitRange DenialFocus { get; set; }
-        public TraitRange SetupFocus { get; set; }
+        // --- Combat Traits ---
+        public TraitRange Aggression { get; set; }      // Attack/block opponent
+        public TraitRange Protectiveness { get; set; }  // Keep own glyphlings safe
+        public TraitRange Spite { get; set; }           // Hurt opponent even at own cost
+
+        // --- Scoring Traits ---
+        public TraitRange Greed { get; set; }           // Maximize score
+        public TraitRange Verbosity { get; set; }       // Use longer/rarer words
+        public TraitRange Cleverness { get; set; }      // Multi-word combinations
+
+        // --- Tempo Traits ---
+        public TraitRange Patience { get; set; }        // Wait for opportunities
+        public TraitRange Opportunism { get; set; }     // Jump on chances
+        public TraitRange RiskTolerance { get; set; }   // Accept variance
+
+        // --- Strategic Traits ---
+        public TraitRange Positional { get; set; }      // Board control priority
+        public TraitRange TrapFocus { get; set; }       // Trapping priority
+        public TraitRange DenialFocus { get; set; }     // Blocking priority
+        public TraitRange SetupFocus { get; set; }      // Future setup priority
 
         public PersonalityTraitRanges()
         {
@@ -167,7 +242,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Creates a deep copy of all trait ranges.
+        /// Creates a deep copy (for shifting without affecting original).
         /// </summary>
         public PersonalityTraitRanges Clone()
         {
@@ -190,7 +265,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Applies difficulty scaling to all trait ranges.
+        /// Applies difficulty scaling to all traits.
         /// </summary>
         public void ApplyDifficulty(AIDifficulty difficulty)
         {
@@ -210,9 +285,14 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // EFFECTIVE TRAITS
+    // =========================================================================
+
     /// <summary>
-    /// Effective trait values for a single turn.
-    /// Rolled from shifted ranges at turn start.
+    /// The actual trait values for THIS turn.
+    /// Rolled from the shifted ranges at turn start.
+    /// These are the numbers used in move evaluation.
     /// </summary>
     public class EffectiveTraits
     {
@@ -231,75 +311,79 @@ namespace Glyphtender.Core
         public float SetupFocus { get; set; }
     }
 
+    // =========================================================================
+    // SUB-TRAITS
+    // =========================================================================
+
     /// <summary>
-    /// Sub-traits that modify behavior patterns.
-    /// These are fixed values, not ranges.
+    /// Secondary traits that affect AI behavior patterns.
+    /// These are fixed values (not ranges) that modify how the AI thinks.
     /// </summary>
     public class SubTraits
     {
         /// <summary>
-        /// How many turns ahead to consider (1-2 for mobile performance).
+        /// How many turns ahead to consider (1-2).
+        /// Higher = smarter but slower.
         /// </summary>
         public int PlanningHorizon { get; set; } = 1;
 
         /// <summary>
-        /// Willingness to abandon current plan when better option appears (0-1).
+        /// Willingness to abandon current plan for better option (0-1).
+        /// Low = stubborn, high = reactive.
         /// </summary>
         public float Flexibility { get; set; } = 0.5f;
 
         /// <summary>
         /// How "good enough" a hand feels before cycling (0-1).
-        /// High = satisfied with mediocre hands.
+        /// High = satisfied easily, low = perfectionist about hand.
         /// </summary>
         public float HandOptimism { get; set; } = 0.5f;
 
         /// <summary>
         /// When to shift focus to tangle victory (0-1).
-        /// High = recognizes endgame early.
+        /// High = recognizes endgame early, low = keeps word focus.
         /// </summary>
         public float EndgameAwareness { get; set; } = 0.5f;
 
         /// <summary>
         /// How much recent scoring trends affect behavior (0-1).
+        /// High = rides hot streaks, low = steady.
         /// </summary>
         public float MomentumSensitivity { get; set; } = 0.5f;
 
         /// <summary>
-        /// How AI reacts to opponent's good plays.
-        /// -1 = demoralizes (lowers bounds), +1 = rallies (raises bounds), 0 = stoic
+        /// How AI reacts emotionally to opponent's good plays.
+        /// -1 = demoralizes (plays worse), +1 = rallies (plays harder), 0 = stoic
         /// </summary>
         public float MoraleDirection { get; set; } = 0f;
 
         /// <summary>
-        /// How strongly morale affects trait bounds (0-1).
-        /// 0 = stoic (no effect), 1 = volatile (big swings)
+        /// How strongly morale affects behavior (0-1).
+        /// 0 = stoic (no effect), 1 = volatile (big mood swings)
         /// </summary>
         public float MoraleSensitivity { get; set; } = 0.5f;
     }
 
+    // =========================================================================
+    // PERSONALITY CLASS - The complete AI identity
+    // =========================================================================
+
     /// <summary>
-    /// A complete AI personality with trait ranges, sub-traits,
-    /// and the ability to roll effective traits each turn.
+    /// A complete AI personality.
+    /// Contains base traits, sub-traits, and can roll effective traits each turn.
     /// </summary>
     public class Personality
     {
         public string Name { get; private set; }
         public string Description { get; private set; }
 
-        /// <summary>
-        /// Base trait ranges that define this personality (never modified).
-        /// </summary>
+        /// <summary>The baseline trait ranges (never modified during play).</summary>
         public PersonalityTraitRanges BaseRanges { get; private set; }
 
-        /// <summary>
-        /// Sub-traits that modify behavior patterns.
-        /// </summary>
+        /// <summary>Secondary behavioral traits.</summary>
         public SubTraits SubTraits { get; private set; }
 
-        /// <summary>
-        /// Effective traits for the current turn.
-        /// Rolled at turn start from situationally-shifted ranges.
-        /// </summary>
+        /// <summary>This turn's actual trait values (rolled from shifted ranges).</summary>
         public EffectiveTraits EffectiveTraits { get; private set; }
 
         private Random _random;
@@ -314,8 +398,13 @@ namespace Glyphtender.Core
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
         }
 
+        // =====================================================================
+        // MORALE SYSTEM
+        // =====================================================================
+
         /// <summary>
-        /// Gets the morale multiplier based on opponent's last score.
+        /// Gets the morale multiplier based on how well opponent did last turn.
+        /// Big scores = bigger morale effect.
         /// </summary>
         private float GetMoraleMultiplier(int lastOpponentScore)
         {
@@ -325,29 +414,46 @@ namespace Glyphtender.Core
                 return AIConstants.MoraleMultiplierFull;
             if (lastOpponentScore >= AIConstants.MoraleScoreMinor)
                 return AIConstants.MoraleMultiplierMinor;
-            return 0f;
+            return 0f;  // No morale effect
         }
 
         /// <summary>
-        /// Applies morale shift to a trait range.
+        /// Applies morale shift to a single trait range.
+        /// Direction determines if AI plays better or worse when challenged.
         /// </summary>
         private void ApplyMorale(TraitRange range, float moraleMultiplier)
         {
             if (moraleMultiplier == 0f || SubTraits.MoraleSensitivity == 0f)
                 return;
 
+            // MoraleDirection: +1 = rallies, -1 = demoralizes
             float shift = moraleMultiplier * SubTraits.MoraleSensitivity * SubTraits.MoraleDirection;
             range.Shift(shift);
         }
 
+        // =====================================================================
+        // ROLL EFFECTIVE TRAITS - Called at start of each AI turn
+        // =====================================================================
+
         /// <summary>
         /// Rolls new effective traits for this turn.
-        /// Call at the start of each AI turn.
-        /// 
-        /// Situational factors shift the trait ranges before rolling.
-        /// Endgame has escalating influence — the closer to game end,
-        /// the more survival pressure overrides base personality.
+        /// CALL THIS AT THE START OF EACH AI TURN.
+        ///
+        /// The process:
+        /// 1. Copy base ranges
+        /// 2. Apply difficulty scaling
+        /// 3. Apply morale shifts (based on opponent's last score)
+        /// 4. Apply situational shifts (score differential, pressure, hand quality, etc.)
+        /// 5. Roll random values within the shifted ranges
         /// </summary>
+        /// <param name="perceivedLead">How far ahead AI thinks it is (can be inaccurate)</param>
+        /// <param name="myPressure">How trapped AI's glyphlings are (0-1)</param>
+        /// <param name="opponentPressure">How trapped opponent's glyphlings are (0-1)</param>
+        /// <param name="handQuality">How good AI's hand is (0-1)</param>
+        /// <param name="momentum">Recent scoring trend (-1 to +1)</param>
+        /// <param name="boardFillPercent">How full the board is (0-1)</param>
+        /// <param name="difficulty">AI difficulty level</param>
+        /// <param name="lastOpponentScore">Points opponent scored last turn</param>
         public void RollEffectiveTraits(
             float perceivedLead,
             float myPressure,
@@ -358,13 +464,13 @@ namespace Glyphtender.Core
             AIDifficulty difficulty = AIDifficulty.FirstClass,
             int lastOpponentScore = 0)
         {
-            // Start with a copy of base ranges
+            // STEP 1: Copy base ranges (don't modify originals!)
             var shifted = BaseRanges.Clone();
 
-            // Apply difficulty scaling first
+            // STEP 2: Apply difficulty scaling
             shifted.ApplyDifficulty(difficulty);
 
-            // Apply morale shifts
+            // STEP 3: Apply morale shifts
             float moraleMultiplier = GetMoraleMultiplier(lastOpponentScore);
             ApplyMorale(shifted.Aggression, moraleMultiplier);
             ApplyMorale(shifted.Greed, moraleMultiplier);
@@ -380,7 +486,8 @@ namespace Glyphtender.Core
             ApplyMorale(shifted.DenialFocus, moraleMultiplier);
             ApplyMorale(shifted.SetupFocus, moraleMultiplier);
 
-            // Calculate endgame multiplier (0 at start, 1 at 80%+ fill)
+            // STEP 4: Calculate endgame multiplier
+            // As board fills up, situational shifts become more extreme
             float endgameMultiplier = 0f;
             if (boardFillPercent > AIConstants.BoardFillEndgameStart)
             {
@@ -388,10 +495,12 @@ namespace Glyphtender.Core
                 endgameMultiplier *= SubTraits.EndgameAwareness;
             }
 
-            // --- Score differential shifts ---
+            // STEP 5: Apply situational shifts
+
+            // --- SCORE DIFFERENTIAL ---
             if (perceivedLead < AIConstants.LeadWayBehind)
             {
-                // Way behind: desperation shifts everything aggressive/risky
+                // WAY BEHIND: Desperation mode - go aggressive and risky
                 shifted.Aggression.Shift(AIConstants.ShiftLarge);
                 shifted.RiskTolerance.Shift(AIConstants.ShiftLarge);
                 shifted.Patience.Shift(-AIConstants.ShiftLarge);
@@ -399,54 +508,57 @@ namespace Glyphtender.Core
             }
             else if (perceivedLead < AIConstants.LeadBehind)
             {
+                // Moderately behind: increase aggression
                 shifted.Aggression.Shift(AIConstants.ShiftStandard);
                 shifted.RiskTolerance.Shift(AIConstants.ShiftStandard);
             }
             else if (perceivedLead > AIConstants.LeadWayAhead)
             {
-                // Way ahead: can afford to be aggressive OR protective
+                // WAY AHEAD: Can play aggressive OR protective
                 shifted.Protectiveness.ShiftMin(AIConstants.ShiftStandard);
                 shifted.Aggression.ShiftMax(AIConstants.ShiftStandard);
-                shifted.RiskTolerance.Shift(-AIConstants.ShiftStandard);
+                shifted.RiskTolerance.Shift(-AIConstants.ShiftStandard);  // Play safer
             }
             else if (perceivedLead > AIConstants.LeadAhead)
             {
+                // Moderately ahead: slightly more protective
                 shifted.Protectiveness.ShiftMin(AIConstants.ShiftSmall);
             }
 
-            // --- My glyphling pressure shifts ---
+            // --- MY GLYPHLING PRESSURE (am I in danger?) ---
             if (myPressure >= AIConstants.PressureCritical)
             {
-                // In danger: survival mode
-                float urgency = 1 + endgameMultiplier;
+                // CRITICAL: Survival mode!
+                float urgency = 1 + endgameMultiplier;  // Even more urgent late game
                 shifted.Protectiveness.Shift(AIConstants.ShiftLarge * urgency);
                 shifted.Aggression.ShiftMax(-AIConstants.ShiftStandard * urgency);
                 shifted.Positional.Shift(AIConstants.ShiftMedium * urgency);
             }
             else if (myPressure >= AIConstants.PressureElevated)
             {
+                // Elevated pressure: be more careful
                 shifted.Protectiveness.Shift(AIConstants.ShiftStandard);
                 shifted.Aggression.ShiftMax(-AIConstants.ShiftSmall);
             }
 
-            // --- Opponent glyphling pressure shifts ---
+            // --- OPPONENT PRESSURE (are they in danger?) ---
             if (opponentPressure >= AIConstants.PressureCritical)
             {
-                // They're nearly tangled: opportunity to finish
+                // THEY'RE NEARLY TRAPPED: Go for the kill!
                 float killInstinct = 1 + endgameMultiplier;
                 shifted.Aggression.Shift(AIConstants.ShiftMedium * killInstinct);
                 shifted.Opportunism.ShiftMin(AIConstants.ShiftStandard);
-                shifted.Greed.ShiftMax(-AIConstants.ShiftStandard);
+                shifted.Greed.ShiftMax(-AIConstants.ShiftStandard);  // Score less important than trapping
             }
             else if (opponentPressure >= AIConstants.PressureElevated)
             {
                 shifted.Aggression.ShiftMin(AIConstants.ShiftSmall);
             }
 
-            // --- Hand quality shifts ---
+            // --- HAND QUALITY ---
             if (handQuality < AIConstants.HandQualityBad)
             {
-                // Bad hand: lower expectations, focus on tangling instead
+                // BAD HAND: Lower word expectations, focus on trapping
                 shifted.Patience.Shift(-AIConstants.ShiftMedium);
                 shifted.Verbosity.ShiftMax(-AIConstants.ShiftStandard);
                 shifted.Greed.ShiftMax(-AIConstants.ShiftStandard);
@@ -460,35 +572,35 @@ namespace Glyphtender.Core
             }
             else if (handQuality > AIConstants.HandQualityGreat)
             {
-                // Great hand: raise expectations
+                // GREAT HAND: Raise expectations!
                 shifted.Verbosity.ShiftMin(AIConstants.ShiftStandard);
                 shifted.Cleverness.ShiftMin(AIConstants.ShiftSmall);
                 shifted.Greed.ShiftMin(AIConstants.ShiftSmall);
             }
 
-            // --- Momentum shifts (scaled by sensitivity) ---
+            // --- MOMENTUM (recent scoring trend) ---
             float momEffect = SubTraits.MomentumSensitivity;
             if (momentum > AIConstants.MomentumHot)
             {
-                // On a roll
+                // ON A HOT STREAK
                 shifted.Aggression.ShiftMin(AIConstants.ShiftStandard * momEffect);
                 shifted.RiskTolerance.ShiftMin(AIConstants.ShiftSmall * momEffect);
             }
             else if (momentum < AIConstants.MomentumCold)
             {
-                // They're rolling
+                // OPPONENT IS ROLLING
                 shifted.Protectiveness.ShiftMin(AIConstants.ShiftStandard * momEffect);
                 shifted.Spite.ShiftMin(AIConstants.ShiftSmall * momEffect);
             }
 
-            // --- Endgame shifts ---
+            // --- LATE GAME ---
             if (boardFillPercent > AIConstants.BoardFillLateGame)
             {
                 shifted.Positional.Shift(AIConstants.ShiftMedium * endgameMultiplier);
                 shifted.Aggression.ShiftMin(AIConstants.ShiftStandard * endgameMultiplier);
             }
 
-            // --- Roll from shifted ranges ---
+            // STEP 6: Roll from shifted ranges to get this turn's values
             EffectiveTraits.Aggression = shifted.Aggression.Roll(_random);
             EffectiveTraits.Greed = shifted.Greed.Roll(_random);
             EffectiveTraits.Protectiveness = shifted.Protectiveness.Roll(_random);
@@ -505,7 +617,7 @@ namespace Glyphtender.Core
         }
 
         /// <summary>
-        /// Reseeds the random number generator.
+        /// Reseeds the random number generator (for reproducible AI behavior).
         /// </summary>
         public void SetSeed(int seed)
         {
@@ -513,17 +625,26 @@ namespace Glyphtender.Core
         }
     }
 
+    // =========================================================================
+    // PRESET PERSONALITIES
+    // =========================================================================
+
     /// <summary>
     /// Factory for creating preset personalities.
-    /// Each has distinct trait ranges and can be countered.
+    /// Each has a distinct play style with pros and cons.
     /// </summary>
     public static class PersonalityPresets
     {
         /// <summary>
-        /// Bully: Aggressive disruptor. Focused on blocking and trapping.
-        /// Pro: Tries to trap you with difficult letter placements.
-        /// Con: Values scoring much lower than others.
-        /// Morale: Rallies when challenged.
+        /// BULLY: Aggressive disruptor
+        ///
+        /// PLAY STYLE: Focuses on blocking and trapping opponent.
+        /// STRENGTHS: Constant pressure, good at trapping
+        /// WEAKNESSES: Lower scoring focus, can be outscored
+        /// MORALE: Rallies when challenged (gets even more aggressive)
+        ///
+        /// Best against: Passive players
+        /// Weak against: High scorers who ignore the pressure
         /// </summary>
         public static Personality CreateBully()
         {
@@ -532,38 +653,43 @@ namespace Glyphtender.Core
                 "Aggressive disruptor. Blocks and traps while scoring.",
                 new PersonalityTraitRanges
                 {
-                    Aggression = new TraitRange(8, 10),
-                    Greed = new TraitRange(4, 6),
-                    Protectiveness = new TraitRange(2, 4),
-                    Patience = new TraitRange(1, 3),
-                    Spite = new TraitRange(7, 9),
-                    Positional = new TraitRange(5, 7),
-                    Cleverness = new TraitRange(5, 7),
-                    Verbosity = new TraitRange(2, 4),
-                    Opportunism = new TraitRange(6, 8),
-                    RiskTolerance = new TraitRange(6, 8),
-                    TrapFocus = new TraitRange(7, 10),
-                    DenialFocus = new TraitRange(5, 7),
-                    SetupFocus = new TraitRange(2, 4)
+                    Aggression = new TraitRange(8, 10),       // Very aggressive
+                    Greed = new TraitRange(4, 6),             // Moderate scoring focus
+                    Protectiveness = new TraitRange(2, 4),    // Low - focuses on attack
+                    Patience = new TraitRange(1, 3),          // Impatient
+                    Spite = new TraitRange(7, 9),             // Spiteful
+                    Positional = new TraitRange(5, 7),        // Board control matters
+                    Cleverness = new TraitRange(5, 7),        // Moderate
+                    Verbosity = new TraitRange(2, 4),         // Short words OK
+                    Opportunism = new TraitRange(6, 8),       // Seizes chances
+                    RiskTolerance = new TraitRange(6, 8),     // Takes risks
+                    TrapFocus = new TraitRange(7, 10),        // TRAPPING PRIORITY
+                    DenialFocus = new TraitRange(5, 7),       // Blocks words
+                    SetupFocus = new TraitRange(2, 4)         // Doesn't plan ahead
                 },
                 new SubTraits
                 {
                     PlanningHorizon = 1,
                     Flexibility = 0.4f,
                     HandOptimism = 0.5f,
-                    EndgameAwareness = 0.7f,
+                    EndgameAwareness = 0.7f,      // Knows when to go for tangle win
                     MomentumSensitivity = 0.6f,
-                    MoraleDirection = 1f,
+                    MoraleDirection = 1f,          // RALLIES when challenged
                     MoraleSensitivity = 0.7f
                 }
             );
         }
 
         /// <summary>
-        /// Scholar: Word perfectionist. Seeks longer, rarer words.
-        /// Pro: Uses more rare/impressive words.
-        /// Con: Avoids seeking 2-letter words (may happen incidentally).
-        /// Morale: Demoralizes when outplayed.
+        /// SCHOLAR: Word perfectionist
+        ///
+        /// PLAY STYLE: Seeks longer, rarer, more impressive words.
+        /// STRENGTHS: Uses obscure high-value words
+        /// WEAKNESSES: Ignores 2-letter words, slow to adapt
+        /// MORALE: Demoralizes when outplayed (plays worse)
+        ///
+        /// Best against: Players who don't know rare words
+        /// Weak against: Aggressive players who pressure
         /// </summary>
         public static Personality CreateScholar()
         {
@@ -572,38 +698,43 @@ namespace Glyphtender.Core
                 "Word perfectionist. Seeks impressive long words.",
                 new PersonalityTraitRanges
                 {
-                    Aggression = new TraitRange(3, 5),
-                    Greed = new TraitRange(5, 7),
-                    Protectiveness = new TraitRange(4, 6),
-                    Patience = new TraitRange(6, 8),
-                    Spite = new TraitRange(2, 4),
-                    Positional = new TraitRange(3, 5),
-                    Cleverness = new TraitRange(4, 6),
-                    Verbosity = new TraitRange(8, 10),
-                    Opportunism = new TraitRange(4, 6),
-                    RiskTolerance = new TraitRange(3, 5),
-                    TrapFocus = new TraitRange(1, 3),
-                    DenialFocus = new TraitRange(1, 3),
-                    SetupFocus = new TraitRange(3, 5)
+                    Aggression = new TraitRange(3, 5),        // Not aggressive
+                    Greed = new TraitRange(5, 7),             // Moderate scoring
+                    Protectiveness = new TraitRange(4, 6),    // Moderate defense
+                    Patience = new TraitRange(6, 8),          // Patient
+                    Spite = new TraitRange(2, 4),             // Not spiteful
+                    Positional = new TraitRange(3, 5),        // Low board focus
+                    Cleverness = new TraitRange(4, 6),        // Moderate
+                    Verbosity = new TraitRange(8, 10),        // LONG WORD PRIORITY
+                    Opportunism = new TraitRange(4, 6),       // Moderate
+                    RiskTolerance = new TraitRange(3, 5),     // Conservative
+                    TrapFocus = new TraitRange(1, 3),         // Ignores trapping
+                    DenialFocus = new TraitRange(1, 3),       // Ignores blocking
+                    SetupFocus = new TraitRange(3, 5)         // Some planning
                 },
                 new SubTraits
                 {
-                    PlanningHorizon = 2,
+                    PlanningHorizon = 2,           // Thinks ahead
                     Flexibility = 0.4f,
-                    HandOptimism = 0.3f,
+                    HandOptimism = 0.3f,           // Perfectionist about hand
                     EndgameAwareness = 0.4f,
                     MomentumSensitivity = 0.3f,
-                    MoraleDirection = -1f,
+                    MoraleDirection = -1f,         // DEMORALIZES when challenged
                     MoraleSensitivity = 0.4f
                 }
             );
         }
 
         /// <summary>
-        /// Builder: Creates setups for future high-scoring plays.
-        /// Pro: Leaves strategic gaps, builds pillars for multi-word potential.
-        /// Con: Tunnel vision on own builds, misses opponent threats.
-        /// Morale: Demoralizes when builds are disrupted.
+        /// BUILDER: Patient architect
+        ///
+        /// PLAY STYLE: Creates setups for future high-scoring plays.
+        /// STRENGTHS: Strategic positioning, multi-word setups
+        /// WEAKNESSES: Tunnel vision, misses opponent threats
+        /// MORALE: Demoralizes when builds are disrupted
+        ///
+        /// Best against: Players who don't notice setups
+        /// Weak against: Aggressive players who disrupt plans
         /// </summary>
         public static Personality CreateBuilder()
         {
@@ -612,38 +743,43 @@ namespace Glyphtender.Core
                 "Patient architect. Creates gaps and pillars for future plays.",
                 new PersonalityTraitRanges
                 {
-                    Aggression = new TraitRange(2, 4),
-                    Greed = new TraitRange(3, 5),
-                    Protectiveness = new TraitRange(3, 5),
-                    Patience = new TraitRange(8, 10),
-                    Spite = new TraitRange(1, 3),
-                    Positional = new TraitRange(8, 10),
-                    Cleverness = new TraitRange(6, 8),
-                    Verbosity = new TraitRange(5, 7),
-                    Opportunism = new TraitRange(2, 4),
-                    RiskTolerance = new TraitRange(3, 5),
-                    TrapFocus = new TraitRange(2, 4),
-                    DenialFocus = new TraitRange(1, 3),
-                    SetupFocus = new TraitRange(8, 10)
+                    Aggression = new TraitRange(2, 4),        // Low aggression
+                    Greed = new TraitRange(3, 5),             // Delayed gratification
+                    Protectiveness = new TraitRange(3, 5),    // Moderate
+                    Patience = new TraitRange(8, 10),         // VERY PATIENT
+                    Spite = new TraitRange(1, 3),             // Not spiteful
+                    Positional = new TraitRange(8, 10),       // BOARD CONTROL PRIORITY
+                    Cleverness = new TraitRange(6, 8),        // Good at combos
+                    Verbosity = new TraitRange(5, 7),         // Moderate words
+                    Opportunism = new TraitRange(2, 4),       // Sticks to plan
+                    RiskTolerance = new TraitRange(3, 5),     // Conservative
+                    TrapFocus = new TraitRange(2, 4),         // Low
+                    DenialFocus = new TraitRange(1, 3),       // Tunnel vision
+                    SetupFocus = new TraitRange(8, 10)        // SETUP PRIORITY
                 },
                 new SubTraits
                 {
-                    PlanningHorizon = 2,
-                    Flexibility = 0.3f,
+                    PlanningHorizon = 2,           // Plans ahead
+                    Flexibility = 0.3f,            // Stubborn about plans
                     HandOptimism = 0.4f,
                     EndgameAwareness = 0.5f,
                     MomentumSensitivity = 0.3f,
-                    MoraleDirection = -1f,
+                    MoraleDirection = -1f,         // Demoralizes when disrupted
                     MoraleSensitivity = 0.5f
                 }
             );
         }
 
         /// <summary>
-        /// Balanced: Jack of all trades. No standout strengths or weaknesses.
-        /// Pro: Adapts to any situation.
-        /// Con: No extreme capabilities.
-        /// Morale: Stoic - unaffected by opponent's plays.
+        /// BALANCED: Well-rounded generalist
+        ///
+        /// PLAY STYLE: Adapts to situation, no extreme tendencies.
+        /// STRENGTHS: Flexible, handles any situation
+        /// WEAKNESSES: No standout capabilities
+        /// MORALE: Stoic - unaffected by opponent
+        ///
+        /// Best against: Predictable personalities
+        /// Weak against: Specialists in favorable matchups
         /// </summary>
         public static Personality CreateBalanced()
         {
@@ -673,8 +809,8 @@ namespace Glyphtender.Core
                     HandOptimism = 0.5f,
                     EndgameAwareness = 0.5f,
                     MomentumSensitivity = 0.5f,
-                    MoraleDirection = 0f,
-                    MoraleSensitivity = 0f
+                    MoraleDirection = 0f,          // STOIC
+                    MoraleSensitivity = 0f         // Unaffected by opponent
                 }
             );
         }
