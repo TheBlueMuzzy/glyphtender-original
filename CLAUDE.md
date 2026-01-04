@@ -1,5 +1,26 @@
 # The Glyphtender's Trial - Project Context
 
+## Claude Code Session Process
+
+### At Session Start
+1. Read this file (CLAUDE.md) for project context
+2. Check `HANDOFF.md` if user mentions "look at handoff" or starts with context from Claude Chat
+3. Review recent git commits to understand recent changes
+
+### At Session End (Before Each Commit/Push)
+1. Update the "Current Status" section if major features were added
+2. Update "Known Issues" if bugs were found or fixed
+3. Add any important implementation details discovered
+4. If significant decisions were made, note them in "Recent Decisions" section below
+
+### Handoff File
+Location: `HANDOFF.md` (same folder as this file)
+- Created by Claude Chat with context about vision, goals, and decisions
+- Read this when user says "look at handoff" or "check handoff"
+- Contains information that doesn't fit in code comments
+
+---
+
 ## Overview
 A strategic word game played on a 92-hex flat-top hexagonal grid. Two players (Yellow and Blue) each control 2 Glyphlings that move along leylines and cast letter tiles to form words.
 
@@ -94,14 +115,11 @@ Full Python prototype exists with:
 - Tactical search for forcing moves
 - See transcripts in Documents/ for details
 
-## Claude Chat Handoff
-When ending a Claude Chat session, ask it to write a handoff summary including:
-- Current goals and next steps
-- Recent design decisions and rationale
-- Known issues or concerns
-- Any context about vision/intent that's important
-
-Save this to `Documents/HANDOFF.md` or append to this file under a dated section.
+## Recent Decisions
+<!-- Add dated entries here when significant decisions are made -->
+- **2025-01-03**: Consolidated duplicate HexDistance code into HexCoord.DistanceTo()
+- **2025-01-03**: Moved unused AIWordDetector to Future/ folder (not deleted, may integrate later)
+- **2025-01-03**: PlayMode enum moved from Unity layer to Core layer
 
 ## Key Files
 - `Documents/ARCHITECTURE.md` - Full architecture documentation
