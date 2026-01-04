@@ -1,3 +1,35 @@
+// =============================================================================
+// BoardRenderer.cs - Visual Board Rendering
+// =============================================================================
+// This file handles all visual rendering of the game board, including:
+// - Hex grid creation and management
+// - Tile rendering (with animation from cast origin)
+// - Glyphling rendering (with movement animation)
+// - Highlight management (valid moves, cast positions, hover)
+// - Ghost tiles/glyphlings for preview before confirming
+// - Trapped glyphling pulse effect
+//
+// ARCHITECTURE:
+// - BoardRenderer creates GameObjects for hexes, tiles, and glyphlings
+// - Input handling is delegated to HexClickHandler and HexDragHandler
+// - Coordinate conversion is delegated to HexCoordConverter
+// - Animation is delegated to TweenManager
+//
+// COORDINATE SYSTEM:
+// - HexCoord (column, row) from Core layer
+// - World position (Vector3) for Unity rendering
+// - HexToWorld/WorldToHex handle conversion
+//
+// MATERIALS:
+// - Each player has their own material (yellow, blue, purple, pink)
+// - Valid move hexes use hexValidMoveMaterial
+// - Valid cast hexes use player-specific cast material
+// - Hover uses hexHoverMaterial
+//
+// SINGLETON:
+// BoardRenderer.Instance provides global access for coordinate conversion.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 using System.Collections.Generic;
@@ -6,14 +38,8 @@ namespace Glyphtender.Unity
 {
     /// <summary>
     /// Renders the hex board, tiles, and glyphlings.
-    /// 
-    /// Responsibilities:
-    /// - Creating and managing hex GameObjects
-    /// - Creating and managing tile GameObjects
-    /// - Creating and managing glyphling GameObjects
-    /// - Highlight management (valid moves, casts, hover)
-    /// - Ghost tile display
-    /// 
+    ///
+    /// Subscribes to GameManager events to refresh visuals when state changes.
     /// Input handling is delegated to HexClickHandler and HexDragHandler.
     /// Coordinate conversion is delegated to HexCoordConverter.
     /// </summary>
