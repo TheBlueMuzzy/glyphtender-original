@@ -1,3 +1,48 @@
+// =============================================================================
+// GameManager.cs - Central Game Controller
+// =============================================================================
+// This is the main Unity MonoBehaviour that orchestrates the game.
+// It bridges the pure C# Core layer with Unity's rendering and input.
+//
+// RESPONSIBILITIES:
+// - Holds the GameState and WordScorer instances
+// - Manages turn state machine (Idle -> Selected -> MovePending -> ReadyToConfirm)
+// - Processes player input (via SelectGlyphling, SelectDestination, etc.)
+// - Coordinates with BoardRenderer for visual updates
+// - Triggers AI turns via AIManager
+// - Tracks game history for statistics
+//
+// TURN STATE MACHINE:
+// Normal play:
+//   Idle -> (click glyphling) -> GlyphlingSelected
+//        -> (click destination) -> MovePending
+//        -> (select cast position + letter) -> ReadyToConfirm
+//        -> (click confirm) -> Idle (next player's turn)
+//
+// Cycle mode (no word formed):
+//   ReadyToConfirm -> CycleMode -> (discard tiles) -> Idle
+//
+// Draft phase (placing glyphlings at start):
+//   DraftPlacement -> (place all glyphlings) -> Idle (play phase begins)
+//
+// INPUT MODES:
+// - Tap: Click to select, click again to confirm (traditional)
+// - Drag: Drag-and-drop glyphlings and tiles (modern)
+//
+// EVENTS:
+// - OnGameStateChanged: Board/hand state changed, refresh UI
+// - OnSelectionChanged: Selection changed, update highlights
+// - OnTurnEnded: Turn complete, update player indicator
+// - OnGameEnded: Game over, show winner
+// - OnDraftComplete: Draft finished, transition to play
+//
+// SINGLETON:
+// GameManager.Instance provides global access from other Unity components.
+//
+// NOTE: This file is large (~1100 lines) and could be refactored.
+// See Unity/Future/DraftManager.cs for planned extraction of draft logic.
+// =============================================================================
+
 using UnityEngine;
 using Glyphtender.Core;
 using Glyphtender.Core.Stats;
@@ -6,8 +51,13 @@ using System.Collections.Generic;
 
 namespace Glyphtender.Unity
 {
+    // =========================================================================
+    // TURN STATE ENUM
+    // =========================================================================
+
     /// <summary>
     /// Represents the current phase of a player's turn.
+    /// Used to control what input is valid and what UI to show.
     /// </summary>
     public enum GameTurnState
     {
