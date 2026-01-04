@@ -1,3 +1,49 @@
+// =============================================================================
+// TrapDetector.cs - AI Movement Restriction Analysis
+// =============================================================================
+// This file evaluates how well a move restricts opponent movement.
+// It's used by the AI to find "trap" plays that corner opponents.
+//
+// WHAT IS A TRAP?
+// A trap is a move that reduces the opponent's escape routes. By placing
+// tiles and glyphlings strategically, you can limit where opponents can go.
+// The ultimate trap is a "kill shot" - leaving opponent with 0 valid moves.
+//
+// EVALUATION FACTORS:
+//
+// 1. Movement Restriction Delta
+//    Before move: opponent has 8 valid destinations
+//    After move: opponent has 5 valid destinations
+//    Delta: 3 moves restricted = good trap value
+//
+// 2. Kill Shot (MovesAfter == 0)
+//    Opponent is fully trapped = massive +15 bonus
+//    This ends the game (tangle condition)
+//
+// 3. Near Kill Shot (MovesAfter <= 2)
+//    Opponent almost trapped = +8 bonus
+//    Set up for kill shot next turn
+//
+// 4. Leyline Blocks
+//    Blocking multiple leylines from target = small bonus
+//
+// 5. Wall Synergy
+//    Trapping near board edges = bonus (fewer escape routes)
+//    3+ wall directions = +2.0 (cornered)
+//    2 wall directions = +1.0 (edge)
+//    1 wall direction = +0.5
+//
+// 6. Triangle Formation
+//    Glyphling + tile block two different leylines = bonus
+//    Adjacent leylines blocked = +2.0 (tight trap)
+//    Non-adjacent leylines = +1.5
+//
+// USAGE:
+// var trapEval = TrapDetector.Evaluate(state, castPos, destination, aiPlayer);
+// if (trapEval.HasKillShot) { ... }  // Go for the win!
+// float trapValue = trapEval.TotalScore;  // Use in move scoring
+// =============================================================================
+
 using System;
 using System.Collections.Generic;
 
