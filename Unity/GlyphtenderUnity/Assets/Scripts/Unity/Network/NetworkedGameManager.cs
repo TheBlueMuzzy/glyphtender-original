@@ -339,9 +339,11 @@ namespace Glyphtender.Unity
             GameManager.Instance.LastTurnWordCount = newWords.Count;
 
             // If no words formed, enter cycle mode instead of ending turn
+            // Only the player whose turn it is should enter cycle mode UI
+            // The other player just waits
             if (newWords.Count == 0)
             {
-                Debug.Log($"[NetworkedGameManager] No words formed, entering cycle mode for {currentPlayer}");
+                Debug.Log($"[NetworkedGameManager] No words formed, currentPlayer={currentPlayer}, LocalPlayer={LocalPlayer}");
 
                 // Refresh visuals first
                 if (BoardRenderer.Instance != null)
@@ -355,8 +357,20 @@ namespace Glyphtender.Unity
                     HandController.Instance.RefreshHand();
                 }
 
-                // Enter cycle mode through GameManager
-                GameManager.Instance.EnterCycleModeFromNetwork(currentPlayer);
+                // Only enter cycle mode if it's our turn
+                // Remote player just waits (turn hasn't ended)
+                if (currentPlayer == LocalPlayer)
+                {
+                    Debug.Log($"[NetworkedGameManager] This is our turn - entering cycle mode");
+                    GameManager.Instance.EnterCycleModeFromNetwork(currentPlayer);
+                }
+                else
+                {
+                    // Remote player's turn - they're in cycle mode, we wait
+                    // Don't end turn, don't enter cycle mode locally
+                    // The turn hasn't changed, so TurnIndicator should still show "Waiting for..."
+                    Debug.Log($"[NetworkedGameManager] Remote player's turn - waiting for them to finish cycle mode");
+                }
                 return;
             }
 
@@ -389,7 +403,7 @@ namespace Glyphtender.Unity
             if (!IsOnlineGame) return;
 
             var pos = placement.Position.ToHexCoord();
-            Debug.Log($"[NetworkedGameManager] Draft placement confirmed at ({pos.Column},{pos.Row})");
+            Debug.Log($"[NetworkedGameManager] Draft placement confirmed at ({pos.Column},{pos.Row}), LocalPlayer={LocalPlayer}");
 
             // Apply draft placement to GameManager
             if (GameManager.Instance?.GameState == null) return;
@@ -402,6 +416,11 @@ namespace Glyphtender.Unity
                 Debug.LogWarning("[NetworkedGameManager] Received draft placement but not in draft phase");
                 return;
             }
+
+            // Check if this was our own turn - if so, we already applied it locally
+            // Just refresh visuals and update state
+            bool wasOurTurn = state.CurrentDrafter == LocalPlayer;
+            Debug.Log($"[NetworkedGameManager] CurrentDrafter={state.CurrentDrafter}, wasOurTurn={wasOurTurn}");
 
             // Find the glyphling that's being placed (current drafter's next unplaced glyphling)
             Glyphling placingGlyphling = null;
@@ -424,7 +443,8 @@ namespace Glyphtender.Unity
 
             // Confirm the ghost glyphling so it becomes the permanent board object
             // This MUST happen BEFORE RefreshBoard to prevent creating a duplicate
-            if (BoardRenderer.Instance != null && placingGlyphling != null)
+            // Only do this if it was our turn (we have the ghost), or if remote player's turn (they have no ghost on our screen)
+            if (BoardRenderer.Instance != null && placingGlyphling != null && wasOurTurn)
             {
                 BoardRenderer.Instance.ConfirmGhostGlyphling(placingGlyphling);
                 Debug.Log($"[NetworkedGameManager] Confirmed ghost glyphling for {placingGlyphling.Owner}_{placingGlyphling.Index}");

@@ -815,7 +815,7 @@ namespace Glyphtender.Unity
         }
 
         /// <summary>
-        /// Confirms the current move and ends the turn. [FORCE RECOMPILE]
+        /// Confirms the current move and ends the turn. [BUILD 745]
         /// </summary>
         public void ConfirmMove()
         {
