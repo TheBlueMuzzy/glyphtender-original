@@ -124,9 +124,34 @@ namespace Glyphtender.Unity
         }
 
         private string[] _boardSizeNames = { "Small", "Large" };
+
+        // BUILD VERSION - Change this number each time to verify recompile
+        private const string BUILD_VERSION = "742";
+
         private void Awake()
         {
             Instance = this;
+            CreateVersionText();
+        }
+
+        private void CreateVersionText()
+        {
+            // Create a simple world-space text in top-left corner
+            GameObject versionObj = new GameObject("BuildVersion");
+            versionObj.transform.SetParent(transform);
+            versionObj.transform.localPosition = new Vector3(-8f, 5f, 10f);
+            versionObj.transform.localRotation = Quaternion.identity;
+            versionObj.transform.localScale = Vector3.one * 0.05f;
+
+            TextMesh versionMesh = versionObj.AddComponent<TextMesh>();
+            versionMesh.fontSize = 50;
+            versionMesh.characterSize = 0.5f;
+            versionMesh.alignment = TextAlignment.Left;
+            versionMesh.anchor = TextAnchor.UpperLeft;
+            versionMesh.color = new Color(1f, 0f, 0f, 1f); // BRIGHT RED so you can't miss it
+            versionMesh.text = "v" + BUILD_VERSION;
+
+            Debug.Log($"[MainMenuScreen] BUILD VERSION: {BUILD_VERSION}");
         }
 
         private void Start()
