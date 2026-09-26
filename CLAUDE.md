@@ -3,10 +3,10 @@
 ## Quick Commands
 | Command | Action |
 |---------|--------|
-| **`<commit>`** | Stage all, commit with message, update both .md files, then push. this includes claude.md and handoff.md in C:\Users\Muzzy\Documents\UnityProjects\Glyphtender |
+| **`<commit>`** | Stage all, commit with message, update both .md files, then push. this includes claude.md and handoff.md in C:\Users\Muzzy\Documents\dev\games\glyphtender |
 | **`<status>`** | Show the project focus/progress|
-| **`<claude>`** | Read CLAUDE.md from C:\Users\Muzzy\Documents\UnityProjects\Glyphtender |
-| **`<handoff>`** | Read HANDOFF.md for deep context from C:\Users\Muzzy\Documents\UnityProjects\Glyphtender |
+| **`<claude>`** | Read CLAUDE.md from C:\Users\Muzzy\Documents\dev\games\glyphtender |
+| **`<handoff>`** | Read HANDOFF.md for deep context from C:\Users\Muzzy\Documents\dev\games\glyphtender |
 | **`<updateclaude>`** | Explicit: add following info to CLAUDE.md |
 | **`<updatehandoff>`** | Explicit: add following info to HANDOFF.md |
 | **`<bug>`** | Add/update known bugs in HANDOFF.md's Known Bugs section. When bugs are fixed, remove them from that section. |
@@ -26,9 +26,9 @@
 ## Session Workflow
 
 ### Starting a Session
-1. Read this file (CLAUDE.md in C:\Users\Muzzy\Documents\UnityProjects\Glyphtender) for current state
+1. Read this file (CLAUDE.md in C:\Users\Muzzy\Documents\dev\games\glyphtender) for current state
 2. Check git log for recent changes
-3. If user says <handoff> → read HANDOFF.md for full project context in C:\Users\Muzzy\Documents\UnityProjects\Glyphtender
+3. If user says <handoff> → read HANDOFF.md for full project context in C:\Users\Muzzy\Documents\dev\games\glyphtender
 
 ### During a Session
 - Use TodoWrite to track multi-step tasks
@@ -49,17 +49,17 @@
 3. Update this file's "Current Work" and "Known Issues" sections
 4. If significant progress: update "Session Log" below
 5. Push to remote
-6. **IMPORTANT:** If in a worktree, update the main repo copy here C:\Users\Muzzy\Documents\UnityProjects\Glyphtender first, then do the worktree versions
+6. **IMPORTANT:** If in a worktree, update the main repo copy here C:\Users\Muzzy\Documents\dev\games\glyphtender first, then do the worktree versions
 
 ### File Sync (Worktrees)
-Main repo: `C:\Users\Muzzy\Documents\UnityProjects\Glyphtender`
+Main repo: `C:\Users\Muzzy\Documents\dev\games\glyphtender`
 Worktrees are at: `C:\Users\Muzzy\.claude-worktrees\Glyphtender\<worktree-name>`
 
 **CRITICAL: Unity runs from the main repo, NOT the worktree!**
 - After editing ANY scripts in a worktree, ALWAYS copy them to the main repo so Unity sees the changes
 - Example: After editing `BoardRenderer.cs` in worktree, run:
   ```
-  cp "C:\Users\Muzzy\.claude-worktrees\Glyphtender\bold-shirley\Unity\GlyphtenderUnity\Assets\Scripts\Unity\BoardRenderer.cs" "C:\Users\Muzzy\Documents\UnityProjects\Glyphtender\Unity\GlyphtenderUnity\Assets\Scripts\Unity\BoardRenderer.cs"
+  cp "C:\Users\Muzzy\.claude-worktrees\Glyphtender\bold-shirley\Unity\GlyphtenderUnity\Assets\Scripts\Unity\BoardRenderer.cs" "C:\Users\Muzzy\Documents\dev\games\glyphtender\Unity\GlyphtenderUnity\Assets\Scripts\Unity\BoardRenderer.cs"
   ```
 - This applies to ALL script files (.cs), not just .md files
 - Muzzy may do manual editing on the main repo versions, so they are the source of truth for .md files

@@ -58,3 +58,7 @@ None yet.
 Last session: 2026-01-09
 Stopped at: Plan 02-02 complete, ready for 02-03 (integration & rematch)
 Resume file: None
+
+## Housekeeping 2026-09-26
+- CLAUDE.md paths updated from Documents/UnityProjects/Glyphtender to Documents/dev/games/glyphtender.
+- Removed 20 stale worktrees from ~/.claude-worktrees/Glyphtender. Leftover uncommitted edits were committed as "wip: salvage" on their own branches; all 20 branches pushed to GitHub. Nothing merged into main.
