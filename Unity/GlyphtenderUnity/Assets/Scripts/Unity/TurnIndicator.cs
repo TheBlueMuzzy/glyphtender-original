@@ -103,6 +103,12 @@ namespace Glyphtender.Unity
                 GameManager.Instance.OnDraftComplete += UpdateIndicator;
             }
 
+            // Subscribe to online mode initialization
+            if (NetworkedGameManager.Instance != null)
+            {
+                NetworkedGameManager.Instance.OnOnlineModeInitialized += UpdateIndicator;
+            }
+
             // Subscribe to UIScaler layout changes
             if (UIScaler.Instance != null)
             {
@@ -122,6 +128,11 @@ namespace Glyphtender.Unity
                 GameManager.Instance.OnGameEnded -= OnGameEnded;
                 GameManager.Instance.OnGameRestarted -= OnGameRestarted;
                 GameManager.Instance.OnDraftComplete -= UpdateIndicator;
+            }
+
+            if (NetworkedGameManager.Instance != null)
+            {
+                NetworkedGameManager.Instance.OnOnlineModeInitialized -= UpdateIndicator;
             }
 
             if (UIScaler.Instance != null)

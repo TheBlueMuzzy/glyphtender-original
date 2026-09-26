@@ -757,6 +757,47 @@ namespace Glyphtender.Unity
                 return;
             }
 
+            // In online mode, send to network instead of applying locally
+            // Note: ReadyToConfirm guarantees PendingDestination, PendingCastPosition, PendingLetter are set
+            // SelectedGlyphling and _originalPosition should also be set by the flow that got us here
+            if (NetworkedGameManager.Instance != null && NetworkedGameManager.Instance.IsOnlineGame)
+            {
+                // Validate state before sending
+                if (SelectedGlyphling == null || _originalPosition == null ||
+                    PendingDestination == null || PendingCastPosition == null || PendingLetter == null)
+                {
+                    Debug.LogError($"[GameManager] ConfirmMove in online mode but missing state! " +
+                        $"SelectedGlyphling={(SelectedGlyphling != null)}, " +
+                        $"_originalPosition={(_originalPosition != null)}, " +
+                        $"PendingDestination={(PendingDestination != null)}, " +
+                        $"PendingCastPosition={(PendingCastPosition != null)}, " +
+                        $"PendingLetter={(PendingLetter != null)}");
+                    return; // Don't apply locally in online mode - would cause desync
+                }
+
+                Debug.Log($"[GameManager] Sending turn to network: Move from {_originalPosition.Value} to {PendingDestination.Value}, Cast '{PendingLetter.Value}' at {PendingCastPosition.Value}");
+
+                NetworkedGameManager.Instance.SendTurnToNetwork(
+                    _originalPosition.Value,
+                    PendingDestination.Value,
+                    PendingCastPosition.Value,
+                    PendingLetter.Value,
+                    SelectedGlyphling.Index
+                );
+
+                // Hide ghost tile
+                if (BoardRenderer.Instance != null)
+                {
+                    BoardRenderer.Instance.HideGhostTile();
+                }
+
+                // Clear selection state immediately (UI feedback)
+                ClearSelection();
+                UpdateTurnState();
+                OnSelectionChanged?.Invoke();
+                return;
+            }
+
             // Hide ghost tile
             if (BoardRenderer.Instance != null)
             {
@@ -975,6 +1016,28 @@ namespace Glyphtender.Unity
             {
                 currentAI.TakeTurn(GameState);
             }
+        }
+
+        /// <summary>
+        /// Called by NetworkedGameManager when a network turn has been applied.
+        /// Updates internal state and fires events.
+        /// </summary>
+        public void OnNetworkTurnApplied()
+        {
+            // Check for tangles
+            var tangled = TangleChecker.GetTangledGlyphlings(GameState);
+
+            // Check game over
+            if (TangleChecker.ShouldEndGame(GameState))
+            {
+                EndGame();
+                return;
+            }
+
+            ClearSelection();
+            UpdateTurnState();
+            OnTurnEnded?.Invoke();
+            OnGameStateChanged?.Invoke();
         }
 
         /// <summary>

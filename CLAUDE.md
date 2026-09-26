@@ -50,36 +50,44 @@ After editing .md files in a main repo C:\Users\Muzzy\Documents\UnityProjects\Gl
 
 ## Current Work
 
-**Phase 5.4: Online Draft Sync** (IN PROGRESS)
+**Phase 5.4: Online Play Phase Sync** (IN PROGRESS)
 
-Connection works. Both players connect and see the board. Fixing draft phase sync issues.
+Draft phase sync works. Now fixing play phase turn sync and visual issues.
 
 ### What's Working
 - Auth → Lobby → Relay → Connection established
 - Both players see board and can interact
-- NetworkGameBridge now has NetworkObject and gets spawned
+- NetworkGameBridge spawns and syncs correctly
+- Draft placements sync between players
+- TurnIndicator subscribes to OnOnlineModeInitialized event
+
+### What Was Fixed This Session
+1. **ConfirmMove network routing** - Simplified condition to `IsOnlineGame` check only
+   - Added validation logging if state is unexpectedly null
+   - Now logs: `[GameManager] Sending turn to network: Move from X to Y, Cast 'L' at Z`
+
+2. **NetworkedGameManager persistence** - Added `DontDestroyOnLoad`
+
+3. **Material handling** - Added debug logging for glyphling material assignment
+   - Fixed Update loop to use `GetPlayerMaterial()` for all 4 players
 
 ### What Needs Testing
-1. **LocalPlayer assignment** - Guest should be Blue, not Yellow
-   - Check: `[NetworkedGameManager] GlyphtenderLobby.IsHost = false` for guest
-   - Check: `[NetworkedGameManager] Online game started. isHost=false, LocalPlayer=Blue`
+1. **Play phase turn sync** - After draft, P1's turn should sync to P2
+   - Check: `[GameManager] Sending turn to network: ...`
+   - Check: `[NetworkedGameManager] Turn for Yellow: Move from...`
 
-2. **Hand visibility** - P2 should see empty hand while waiting for P1
-   - Check: `[HandController] RefreshDraftHand: Not our turn, hiding hand`
-
-3. **Turn indicator** - Should show "Your turn" for active player, player name for others
-
-4. **Draft sync** - P1's placement should replicate to P2
-   - Check: `[NetworkGameBridge] Draft placement confirmed`
-   - Check: `[NetworkedGameManager] Applied draft placement`
+2. **Glyphling materials** - Should show correct color, not white
+   - Check: `[BoardRenderer] Created new glyphling for Yellow at...`
+   - Check: `[BoardRenderer] Applied material 'YellowMaterial' to...`
 
 ### Key Debug Logs to Watch
 ```
-[NetworkedGameManager] OnGameInitialized called. PlayMode=Online1v1, HasNetworkSession=True
-[NetworkedGameManager] GlyphtenderLobby.IsHost = true/false
-[NetworkedGameManager] Online game started. isHost=..., LocalPlayer=...
-[HandController] RefreshDraftHand: displayPlayer=..., IsOnlineGame=..., LocalPlayer=...
-[OnlineLobbyScreen] NetworkGameBridge spawned on network
+[GameManager] Sending turn to network: Move from (X,Y) to (X,Y), Cast 'L' at (X,Y)
+[NetworkedGameManager] SendTurnToNetwork called. IsOnlineGame=True
+[NetworkedGameManager] Turn sent to server
+[NetworkedGameManager] Turn for Yellow: Move from...
+[BoardRenderer] Created new glyphling for Yellow at...
+[BoardRenderer] Applied material 'YellowMaterial' to Yellow glyphling
 ```
 
 ---
@@ -88,10 +96,9 @@ Connection works. Both players connect and see the board. Fixing draft phase syn
 
 1. **Hex directions may be incorrect** - Leyline movement paths may not work correctly. Need to verify `HexCoord.Directions` array.
 
-2. **Online Draft Bugs** (Phase 5.4 - being fixed):
-   - Turn indicator may show "Yellow's turn" instead of "Your turn"
-   - P2 may see yellow glyphlings (should see nothing while waiting)
-   - Draft placements may not sync between players
+2. **Online Play Phase** (Phase 5.4 - needs testing):
+   - Play phase turn sync may not work (fixed this session - needs testing)
+   - Glyphlings may turn white after placement (added debug logging - needs testing)
 
 ---
 
@@ -134,7 +141,14 @@ Connection works. Both players connect and see the board. Fixing draft phase syn
 
 ## Session Log
 
-### 2026-01-04 (Phase 5.4)
+### 2026-01-04 (Phase 5.4 - Play Phase Sync)
+- Simplified ConfirmMove network condition (was requiring 7 conditions, now just IsOnlineGame)
+- Added DontDestroyOnLoad to NetworkedGameManager
+- Added debug logging for material assignment in BoardRenderer
+- Fixed Update loop to use GetPlayerMaterial for all 4 players (was hardcoded Yellow/Blue)
+- TurnIndicator now subscribes to OnOnlineModeInitialized event
+
+### 2026-01-04 (Phase 5.4 - Draft Sync)
 - Fixed NetworkGameBridge RPC error (added NetworkObject, host spawns it)
 - Improved IsOnlineGame detection (checks lobby/relay state too)
 - Added TurnIndicator.cs for "Your turn" / "Waiting for..." UI

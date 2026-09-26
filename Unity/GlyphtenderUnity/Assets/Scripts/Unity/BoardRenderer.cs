@@ -95,14 +95,22 @@ namespace Glyphtender.Unity
         /// </summary>
         public Material GetPlayerMaterial(Player player)
         {
+            Material result = null;
             switch (player)
             {
-                case Player.Yellow: return yellowMaterial;
-                case Player.Blue: return blueMaterial;
-                case Player.Purple: return purpleMaterial;
-                case Player.Pink: return pinkMaterial;
-                default: return yellowMaterial;
+                case Player.Yellow: result = yellowMaterial; break;
+                case Player.Blue: result = blueMaterial; break;
+                case Player.Purple: result = purpleMaterial; break;
+                case Player.Pink: result = pinkMaterial; break;
+                default: result = yellowMaterial; break;
             }
+
+            if (result == null)
+            {
+                Debug.LogWarning($"[BoardRenderer] GetPlayerMaterial: No material found for {player}!");
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -143,7 +151,9 @@ namespace Glyphtender.Unity
                     var renderer = _glyphlingObjects[glyphling].GetComponent<Renderer>();
                     if (renderer != null)
                     {
-                        Color baseColor = glyphling.Owner == Player.Yellow ? Color.yellow : Color.blue;
+                        // Get base color from player material
+                        Material playerMat = GetPlayerMaterial(glyphling.Owner);
+                        Color baseColor = playerMat != null ? playerMat.color : Color.white;
                         Color trappedColor = Color.red;
                         renderer.material.color = Color.Lerp(baseColor, trappedColor, pulse * 0.5f);
                     }
@@ -155,11 +165,11 @@ namespace Glyphtender.Unity
                     {
                         _trappedPulseTime.Remove(glyphling);
 
-                        // Restore original material
+                        // Restore original material using GetPlayerMaterial (supports all players)
                         var renderer = _glyphlingObjects[glyphling].GetComponent<Renderer>();
                         if (renderer != null)
                         {
-                            Material mat = glyphling.Owner == Player.Yellow ? yellowMaterial : blueMaterial;
+                            Material mat = GetPlayerMaterial(glyphling.Owner);
                             if (mat != null)
                             {
                                 renderer.material = mat;
@@ -422,13 +432,35 @@ namespace Glyphtender.Unity
                 if (!glyphling.IsPlaced)
                     continue;
 
-                if (!_glyphlingObjects.ContainsKey(glyphling))
+                bool isNew = !_glyphlingObjects.ContainsKey(glyphling);
+                if (isNew)
                 {
                     CreateGlyphling(glyphling);
+                    Debug.Log($"[BoardRenderer] Created new glyphling for {glyphling.Owner} at {glyphling.Position}");
                 }
 
                 var obj = _glyphlingObjects[glyphling];
                 Vector3 targetPos = HexToWorld(glyphling.Position.Value) + Vector3.up * 0.3f;
+
+                // Always ensure material is correct (network sync may have stale visuals)
+                var material = GetPlayerMaterial(glyphling.Owner);
+                if (material != null)
+                {
+                    var renderer = obj.GetComponent<Renderer>();
+                    if (renderer != null)
+                    {
+                        renderer.sharedMaterial = material;
+                        // Debug: Log material assignment
+                        if (isNew)
+                        {
+                            Debug.Log($"[BoardRenderer] Applied material '{material.name}' to {glyphling.Owner} glyphling");
+                        }
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"[BoardRenderer] No material for {glyphling.Owner} glyphling!");
+                }
 
                 // Check if position changed (compare to current target, not current position)
                 if (!_glyphlingTargets.ContainsKey(glyphling) || _glyphlingTargets[glyphling] != targetPos)
@@ -446,26 +478,20 @@ namespace Glyphtender.Unity
         private void CreateGlyphling(Glyphling glyphling)
         {
             GameObject obj;
+            Vector3 spawnPos = HexToWorld(glyphling.Position.Value) + Vector3.up * 0.3f;
 
             if (glyphlingPrefab != null)
             {
-                Vector3 spawnPos = HexToWorld(glyphling.Position.Value) + Vector3.up * 0.3f;
                 obj = Instantiate(glyphlingPrefab, spawnPos, Quaternion.identity, transform);
+                Debug.Log($"[BoardRenderer] CreateGlyphling: Using prefab for {glyphling.Owner}");
             }
             else
             {
                 // Simple placeholder sphere
                 obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Vector3 spawnPos = HexToWorld(glyphling.Position.Value) + Vector3.up * 0.3f;
                 obj.transform.position = spawnPos;
                 obj.transform.localScale = new Vector3(hexSize * glyphlingSize, hexSize * glyphlingSize, hexSize * glyphlingSize);
                 obj.transform.SetParent(transform);
-
-                // Color by owner
-                var material = GetPlayerMaterial(glyphling.Owner); if (material != null)
-                {
-                    obj.GetComponent<Renderer>().material = material;
-                }
 
                 // Remove collider - selection is handled by hex
                 var collider = obj.GetComponent<Collider>();
@@ -473,6 +499,27 @@ namespace Glyphtender.Unity
                 {
                     Destroy(collider);
                 }
+                Debug.Log($"[BoardRenderer] CreateGlyphling: Using primitive sphere for {glyphling.Owner}");
+            }
+
+            // Apply material by owner (works for both prefab and primitive)
+            var material = GetPlayerMaterial(glyphling.Owner);
+            if (material != null)
+            {
+                var renderer = obj.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    renderer.material = material;
+                    Debug.Log($"[BoardRenderer] CreateGlyphling: Set material '{material.name}' on {glyphling.Owner} glyphling");
+                }
+                else
+                {
+                    Debug.LogError($"[BoardRenderer] CreateGlyphling: No Renderer on {glyphling.Owner} glyphling object!");
+                }
+            }
+            else
+            {
+                Debug.LogError($"[BoardRenderer] CreateGlyphling: GetPlayerMaterial returned null for {glyphling.Owner}!");
             }
 
             obj.name = $"Glyphling_{glyphling.Owner}_{glyphling.Index}";

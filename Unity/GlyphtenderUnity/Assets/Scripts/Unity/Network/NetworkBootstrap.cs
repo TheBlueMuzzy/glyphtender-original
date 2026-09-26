@@ -62,13 +62,11 @@ namespace Glyphtender.Unity.Network
             var relay = new GameObject("GlyphtenderRelay");
             relay.AddComponent<GlyphtenderRelay>();
 
-            // Create NetworkGameBridge
-            // NOTE: NetworkGameBridge is a NetworkBehaviour and needs a NetworkObject.
-            // It will be spawned when the network starts (host/client).
-            var bridge = new GameObject("NetworkGameBridge");
-            bridge.AddComponent<NetworkObject>();  // Required for NetworkBehaviour
-            bridge.AddComponent<NetworkGameBridge>();
-            Object.DontDestroyOnLoad(bridge);
+            // NOTE: NetworkGameBridge is NOT created here!
+            // It's a NetworkBehaviour that must be spawned by the host.
+            // - Host creates and spawns it in OnlineLobbyScreen.StartGame()
+            // - Client receives the spawned copy automatically via Netcode
+            // Creating it here would cause duplicate instances on the client.
 
             // Create NetworkedGameManager
             var networkedGM = new GameObject("NetworkedGameManager");

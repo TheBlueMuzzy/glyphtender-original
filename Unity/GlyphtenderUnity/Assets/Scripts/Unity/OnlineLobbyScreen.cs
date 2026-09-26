@@ -711,15 +711,22 @@ namespace Glyphtender.Unity
                     return;
                 }
 
-                // CRITICAL: Host must spawn the NetworkGameBridge so RPCs work
-                if (NetworkGameBridge.Instance != null)
+                // CRITICAL: Host must create and spawn the NetworkGameBridge so RPCs work
+                // The bridge is NOT created in NetworkBootstrap - only the host creates it
+                if (NetworkGameBridge.Instance == null)
                 {
-                    var networkObject = NetworkGameBridge.Instance.GetComponent<NetworkObject>();
-                    if (networkObject != null && !networkObject.IsSpawned)
-                    {
-                        networkObject.Spawn();
-                        Debug.Log("[OnlineLobbyScreen] NetworkGameBridge spawned on network");
-                    }
+                    Debug.Log("[OnlineLobbyScreen] Creating NetworkGameBridge for host...");
+                    var bridgeObj = new GameObject("NetworkGameBridge");
+                    bridgeObj.AddComponent<NetworkObject>();
+                    bridgeObj.AddComponent<NetworkGameBridge>();
+                    UnityEngine.Object.DontDestroyOnLoad(bridgeObj);
+                }
+
+                var networkObject = NetworkGameBridge.Instance.GetComponent<NetworkObject>();
+                if (networkObject != null && !networkObject.IsSpawned)
+                {
+                    networkObject.Spawn();
+                    Debug.Log("[OnlineLobbyScreen] NetworkGameBridge spawned on network");
                 }
 
                 Debug.Log("[OnlineLobbyScreen] Host started. Waiting for guest to connect via relay...");

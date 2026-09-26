@@ -42,6 +42,11 @@ namespace Glyphtender.Unity
         public bool IsOnlineGame { get; private set; }
 
         /// <summary>
+        /// Fired when online game mode is detected and LocalPlayer is assigned.
+        /// </summary>
+        public event System.Action OnOnlineModeInitialized;
+
+        /// <summary>
         /// The local player (Yellow for host, Blue for client).
         /// </summary>
         public Player LocalPlayer { get; private set; }
@@ -73,7 +78,11 @@ namespace Glyphtender.Unity
                 return;
             }
             Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
+
+        // Track if we've subscribed to network events
+        private bool _subscribedToNetworkEvents = false;
 
         private void Start()
         {
@@ -94,8 +103,32 @@ namespace Glyphtender.Unity
                 Debug.LogWarning("[NetworkedGameManager] GameManager.Instance is null in Start()");
             }
 
-            // Subscribe to network events
+            // Subscribe to network events (may need to retry if bridge not spawned yet)
+            TrySubscribeToNetworkEvents();
+        }
+
+        private void Update()
+        {
+            // Retry subscription if NetworkGameBridge wasn't available yet
+            if (!_subscribedToNetworkEvents && NetworkGameBridge.Instance != null)
+            {
+                TrySubscribeToNetworkEvents();
+            }
+        }
+
+        private void TrySubscribeToNetworkEvents()
+        {
+            if (_subscribedToNetworkEvents) return;
+
+            if (NetworkGameBridge.Instance == null)
+            {
+                // Will retry in Update
+                return;
+            }
+
             SubscribeToNetworkEvents();
+            _subscribedToNetworkEvents = true;
+            Debug.Log("[NetworkedGameManager] Subscribed to NetworkGameBridge events");
         }
 
         private void OnDestroy()
@@ -115,8 +148,7 @@ namespace Glyphtender.Unity
 
         private void SubscribeToNetworkEvents()
         {
-            if (NetworkGameBridge.Instance == null) return;
-
+            // Called from TrySubscribeToNetworkEvents which already checked for null
             NetworkGameBridge.Instance.OnTurnConfirmed += OnNetworkTurnConfirmed;
             NetworkGameBridge.Instance.OnDraftPlacementConfirmed += OnNetworkDraftPlacementConfirmed;
             NetworkGameBridge.Instance.OnCycleConfirmed += OnNetworkCycleConfirmed;
@@ -178,6 +210,9 @@ namespace Glyphtender.Unity
 
                 LocalPlayer = isHost ? Player.Yellow : Player.Blue;
                 Debug.Log($"[NetworkedGameManager] Online game started. isHost={isHost}, LocalPlayer={LocalPlayer}");
+
+                // Notify listeners that online mode is ready
+                OnOnlineModeInitialized?.Invoke();
 
                 // If host, broadcast initial game state
                 if (isHost)
@@ -273,13 +308,97 @@ namespace Glyphtender.Unity
 
         private void OnNetworkTurnConfirmed(NetworkTurnData turnData)
         {
-            if (!IsOnlineGame) return;
+            Debug.Log($"[NetworkedGameManager] OnNetworkTurnConfirmed called. IsOnlineGame={IsOnlineGame}, LocalPlayer={LocalPlayer}");
 
-            // If this is the remote player's turn, apply it
-            Debug.Log($"[NetworkedGameManager] Turn confirmed from network");
+            if (!IsOnlineGame)
+            {
+                Debug.LogWarning("[NetworkedGameManager] Not online game, ignoring turn");
+                return;
+            }
+            if (GameManager.Instance?.GameState == null)
+            {
+                Debug.LogError("[NetworkedGameManager] GameState is null!");
+                return;
+            }
 
-            // TODO: Apply the move and cast to GameManager
-            // This would involve calling GameManager methods to execute the turn
+            var state = GameManager.Instance.GameState;
+            var fromCoord = turnData.Move.From.ToHexCoord();
+            var toCoord = turnData.Move.To.ToHexCoord();
+            var castCoord = turnData.Cast.Position.ToHexCoord();
+            char letter = turnData.Cast.GetLetter();
+
+            Debug.Log($"[NetworkedGameManager] Turn for {state.CurrentPlayer}: Move from ({fromCoord.Column},{fromCoord.Row}) to ({toCoord.Column},{toCoord.Row}), Cast '{letter}' at ({castCoord.Column},{castCoord.Row})");
+
+            // Find the glyphling that moved
+            Glyphling movingGlyphling = null;
+            foreach (var g in state.Glyphlings)
+            {
+                if (g.Owner == state.CurrentPlayer && g.Index == turnData.Move.GlyphlingIndex)
+                {
+                    movingGlyphling = g;
+                    break;
+                }
+            }
+
+            if (movingGlyphling == null)
+            {
+                Debug.LogError($"[NetworkedGameManager] Could not find glyphling with index {turnData.Move.GlyphlingIndex} for {state.CurrentPlayer}");
+                return;
+            }
+
+            // Store current player before any state changes
+            Player currentPlayer = state.CurrentPlayer;
+
+            // Apply the move
+            movingGlyphling.Position = toCoord;
+
+            // Apply the cast
+            state.Hands[currentPlayer].Remove(letter);
+            state.Tiles[castCoord] = new Tile(letter, currentPlayer, castCoord);
+
+            // Score words formed by the new tile
+            var scorer = GameManager.Instance.WordScorer;
+            var newWords = scorer.FindWordsAt(state, castCoord, letter);
+            int turnScore = 0;
+            foreach (var word in newWords)
+            {
+                int wordScore = scorer.ScoreWordForPlayer(word.Letters, word.Positions, state, currentPlayer);
+                turnScore += wordScore;
+            }
+            state.Scores[currentPlayer] += turnScore;
+
+            Debug.Log($"[NetworkedGameManager] Scored {turnScore} points from {newWords.Count} words");
+
+            // Note: Cycle mode is not handled here yet - would need separate network flow
+
+            // Draw new tile
+            GameRules.DrawTile(state, currentPlayer);
+
+            // End turn
+            GameRules.EndTurn(state);
+
+            Debug.Log($"[NetworkedGameManager] Turn ended. Now {state.CurrentPlayer}'s turn");
+
+            // Refresh visuals
+            if (BoardRenderer.Instance != null)
+            {
+                BoardRenderer.Instance.RefreshBoard();
+                BoardRenderer.Instance.RefreshHighlights();
+            }
+
+            if (HandController.Instance != null)
+            {
+                HandController.Instance.RefreshHand();
+            }
+
+            // Update turn indicator
+            if (TurnIndicator.Instance != null)
+            {
+                TurnIndicator.Instance.UpdateIndicator();
+            }
+
+            // Notify GameManager to update its state
+            GameManager.Instance.OnNetworkTurnApplied();
         }
 
         private void OnNetworkDraftPlacementConfirmed(NetworkDraftPlacement placement)
@@ -375,8 +494,20 @@ namespace Glyphtender.Unity
         /// </summary>
         public void SendTurnToNetwork(HexCoord moveFrom, HexCoord moveTo, HexCoord castPosition, char letter, int glyphlingIndex)
         {
-            if (!IsOnlineGame) return;
-            if (NetworkGameBridge.Instance == null) return;
+            Debug.Log($"[NetworkedGameManager] SendTurnToNetwork called. IsOnlineGame={IsOnlineGame}, NetworkGameBridge exists={NetworkGameBridge.Instance != null}");
+
+            if (!IsOnlineGame)
+            {
+                Debug.LogWarning("[NetworkedGameManager] SendTurnToNetwork: Not online game");
+                return;
+            }
+            if (NetworkGameBridge.Instance == null)
+            {
+                Debug.LogError("[NetworkedGameManager] SendTurnToNetwork: NetworkGameBridge is null!");
+                return;
+            }
+
+            Debug.Log($"[NetworkedGameManager] Sending turn: glyphling {glyphlingIndex} from ({moveFrom.Column},{moveFrom.Row}) to ({moveTo.Column},{moveTo.Row}), cast '{letter}' at ({castPosition.Column},{castPosition.Row})");
 
             var turnData = new NetworkTurnData
             {
@@ -394,6 +525,7 @@ namespace Glyphtender.Unity
             };
 
             NetworkGameBridge.Instance.RequestTurnServerRpc(turnData);
+            Debug.Log("[NetworkedGameManager] Turn sent to server");
         }
 
         /// <summary>
